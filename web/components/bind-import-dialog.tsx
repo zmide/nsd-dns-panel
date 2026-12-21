@@ -69,9 +69,9 @@ export default defineComponent({
 				<div class={p.modalCard}>
 					<div class={p.panelHeader}>
 						<div>
-							<h2>{t(`导入 BIND Zone 文件 · ${props.zoneName}`, `Import BIND Zone File · ${props.zoneName}`)}</h2>
+							<h2>{t(`导入 BIND 文件 · ${props.zoneName}`, `Import BIND File · ${props.zoneName}`)}</h2>
 							<p class={p.subtitle}>
-								{t('支持标准 RFC 1035 格式，导入前自动解析并展示新增与跳过预览。', 'Standard RFC 1035 format with dry-run diff preview before applying.')}
+								{t('粘贴或上传标准 BIND 记录文件，导入前可先预览新增与跳过项。', 'Paste or upload a standard BIND file and preview changes before importing.')}
 							</p>
 						</div>
 						<button class={p.iconBtn} onClick={() => emit('close')} aria-label="Close">

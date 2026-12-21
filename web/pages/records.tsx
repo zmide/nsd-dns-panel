@@ -197,7 +197,7 @@ export default defineComponent({
 				});
 				notify(
 					nextProxied
-						? t(`${rec.fqdn} 已开启小黄云代理并同步 NSD`, `${rec.fqdn} switched to Proxied`)
+						? t(`${rec.fqdn} 已开启代理`, `${rec.fqdn} switched to Proxied`)
 						: t(`${rec.fqdn} 已切换为仅 DNS 解析`, `${rec.fqdn} switched to DNS only`),
 				);
 				await refreshAll();
@@ -270,11 +270,16 @@ export default defineComponent({
 					force: true,
 					$select: SELECT.syncReport,
 				});
-				const st = (rep.syncStatus || 'synced').toUpperCase();
+				const st =
+					rep.syncStatus === 'synced'
+						? t('已同步', 'Synced')
+						: rep.syncStatus === 'failed'
+							? t('同步失败', 'Failed')
+							: t('同步中', 'Syncing');
 				notify(
 					t(
-						`同步完成：${st} · Serial ${String(rep.serial)}`,
-						`Synced: ${st} · Serial ${String(rep.serial)}`,
+						`同步状态：${st} · 版本 ${String(rep.serial)}`,
+						`Sync: ${st} · Serial ${String(rep.serial)}`,
 					),
 					rep.syncStatus === 'failed',
 				);
@@ -316,7 +321,7 @@ export default defineComponent({
 							<h1>{t(`DNS 记录 · ${zone.name}`, `DNS Records · ${zone.name}`)}</h1>
 							<p class={p.subtitle}>
 								{t(
-									`共 ${total.value} 条记录 · Serial ${String(zone.serial)} · 权威 NS: ${zone.nameservers.join(', ') || zone.primaryNs}`,
+									`共 ${total.value} 条记录 · 版本 ${String(zone.serial)} · 名称服务器: ${zone.nameservers.join(', ') || zone.primaryNs}`,
 									`${total.value} records · Serial ${String(zone.serial)} · NS: ${zone.nameservers.join(', ') || zone.primaryNs}`,
 								)}
 							</p>
@@ -334,7 +339,7 @@ export default defineComponent({
 							</a>
 							<Button variant="outline" size="sm" loading={syncing.value} onClick={() => void forceSync()}>
 								<RefreshCw size={14} />
-								{t('强制同步', 'Sync Now')}
+								{t('立即同步', 'Sync Now')}
 							</Button>
 							<RouterLink to={{ name: 'settings', params: { id: zone.id } }}>
 								<Button variant="outline" size="sm">
@@ -360,8 +365,8 @@ export default defineComponent({
 							<AlertTriangle size={16} style={{ color: 'var(--cf-orange)' }} />
 							<span>
 								{t(
-									'当前域名已暂停同步，记录变更仅保存在控制平面数据库，不会自动推送到 NSD 节点。',
-									'This zone is paused. Record edits are stored locally and not pushed to NSD until resumed.',
+									'当前域名已暂停解析更新，修改将仅暂存，恢复后会自动下发并生效。',
+									'Syncing is paused for this domain. Edits are saved as drafts until resumed.',
 								)}
 							</span>
 						</div>
@@ -546,7 +551,7 @@ export default defineComponent({
 															</div>
 															{rec.effectiveTarget && rec.effectiveTarget !== rec.content && (
 																<div style={{ fontSize: '11.5px', color: rec.proxied ? 'var(--cf-orange)' : 'var(--cf-accent)', marginTop: '2px' }}>
-																	{rec.proxied ? t('代理权威返回', 'Proxied ->') : t('扁平化结果', 'Flattened ->')}{' '}
+																	{rec.proxied ? t('代理返回', 'Proxied ->') : t('扁平化返回', 'Flattened ->')}{' '}
 																	<span class={p.mono}>{rec.effectiveTarget}</span>
 																</div>
 															)}
@@ -564,7 +569,7 @@ export default defineComponent({
 															<div class={p.inlineActions}>
 																<button
 																	class={p.iconBtn}
-																	title={t('实时权威拨测 (dig)', 'Live dig lookup')}
+																	title={t('解析测试', 'Test lookup')}
 																	onClick={() => {
 																		lookupTarget.value = {
 																			fqdn: rec.fqdn,

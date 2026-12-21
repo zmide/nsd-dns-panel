@@ -43,7 +43,7 @@ export default defineComponent({
 					<div class={p.panelHeader}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 							<Radio size={17} />
-							<h2>{t('实时权威 DNS 拨测 (dig)', 'Live Authoritative Lookup (dig)')}</h2>
+							<h2>{t('实时解析测试', 'Live DNS Lookup')}</h2>
 						</div>
 						<button class={p.iconBtn} onClick={() => emit('close')} aria-label="Close">
 							<X size={16} />
@@ -70,7 +70,7 @@ export default defineComponent({
 							</select>
 							<Button size="sm" onClick={runLookup} disabled={loading.value}>
 								<Play size={14} />
-								{t('拨测', 'Query')}
+								{t('查询', 'Query')}
 							</Button>
 						</div>
 
@@ -100,7 +100,7 @@ export default defineComponent({
 										<div style={{ color: 'var(--cf-danger)', fontSize: '12.5px' }}>{r.error}</div>
 									) : r.answers.length === 0 ? (
 										<div style={{ color: 'var(--cf-muted)', fontSize: '12.5px' }}>
-											{t('无应答记录 (NOERROR/NODATA 或 NXDOMAIN)', 'No answer records returned')}
+											{t('未返回解析记录', 'No records returned')}
 										</div>
 									) : (
 										r.answers.map((a, i) => (

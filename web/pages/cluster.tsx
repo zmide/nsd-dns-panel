@@ -336,6 +336,16 @@ export default defineComponent({
 			} catch {}
 		}
 
+		const quickActions = [
+			{ cmd: 'status', label: () => t('检查状态', 'Status') },
+			{ cmd: 'reconfig', label: () => t('重载配置', 'Reconfig') },
+			{ cmd: 'reload', label: () => t('重载区域', 'Reload Zones') },
+			{ cmd: 'notify', label: () => t('通知从节点', 'Send Notify') },
+			{ cmd: 'force_transfer', label: () => t('强制同步', 'Force Transfer') },
+			{ cmd: 'write', label: () => t('持久化写盘', 'Write Disk') },
+			{ cmd: 'log_reopen', label: () => t('重开日志', 'Reopen Logs') },
+		];
+
 		return () => {
 			const node = selectedNode.value;
 			const tsigSnippet = tsigForm.name.trim()
@@ -346,11 +356,11 @@ export default defineComponent({
 				<div class={p.page}>
 					<div class={p.pageHeader}>
 						<div>
-							<h1>{t('NSD 节点与协议运维', 'NSD Cluster & Protocol Ops')}</h1>
+							<h1>{t('服务器节点', 'DNS Servers')}</h1>
 							<p class={p.subtitle}>
 								{t(
-									'原生 NSDCT1 TLS 1.3 mTLS / Unix Socket 远程控制 · Hidden Primary AXFR/IXFR + TSIG + DNS Cookie 轮换。',
-									'Native NSDCT1 TLS 1.3 mTLS / Unix Socket control · Hidden Primary AXFR/IXFR + TSIG + DNS Cookie rotation.',
+									'连接并管理您的 NSD 解析服务器，查看在线状态、已加载域名以及传输与 Cookie 安全密钥。',
+									'Connect and manage your NSD servers, inspect loaded domains, and manage transfer and cookie keys.',
 								)}
 							</p>
 						</div>
@@ -361,57 +371,28 @@ export default defineComponent({
 							</Button>
 							<Button size="sm" onClick={openAddNode}>
 								<Plus size={14} />
-								{t('添加 NSD 节点', 'Add NSD Node')}
+								{t('连接服务器', 'Add Server')}
 							</Button>
 						</div>
 					</div>
 
-					{systemInfo.value && (
-						<div class={p.kpiGrid}>
-							<div class={p.kpiCard}>
-								<span>{t('控制平面版本', 'Panel Version')}</span>
-								<strong class={p.mono} style={{ fontSize: '18px' }}>
-									{systemInfo.value.version}
-								</strong>
-							</div>
-							<div class={p.kpiCard}>
-								<span>{t('默认同步驱动', 'Sync Driver')}</span>
-								<strong class={p.mono} style={{ fontSize: '18px' }}>
-									{systemInfo.value.syncDriver}
-								</strong>
-							</div>
-							<div class={p.kpiCard}>
-								<span>Hidden Primary</span>
-								<strong class={p.mono} style={{ fontSize: '16px' }}>
-									{systemInfo.value.primaryListenAddr || '-'}
-								</strong>
-							</div>
-							<div class={p.kpiCard}>
-								<span>Catalog Zone v2</span>
-								<strong class={p.mono} style={{ fontSize: '16px' }}>
-									{systemInfo.value.catalogZone || '-'}
-								</strong>
-							</div>
-						</div>
-					)}
-
 					<div class={p.panel}>
 						<div class={p.panelHeader}>
-							<h2>{t('已接入的 NSD 节点', 'Registered NSD Nodes')}</h2>
+							<h2>{t('已连接的服务器', 'Connected Servers')}</h2>
 						</div>
 						{nodes.value.length === 0 ? (
 							<div class={p.emptyState}>
 								<Server size={36} />
-								<h3>{t('尚未接入 NSD 节点', 'No NSD nodes connected')}</h3>
+								<h3>{t('尚未连接服务器', 'No servers connected')}</h3>
 								<p>
 									{t(
-										'粘贴 nsd_server.pem / nsd_control.pem / nsd_control.key（或指定 Unix Socket）即可零依赖纳管 NSD 集群。',
-										'Add an NSD node with TLS 1.3 mTLS certs or a local Unix domain socket.',
+										'填入 NSD 控制地址与认证证书（或本机 Socket 路径）即可开始管理域名解析。',
+										'Add an NSD server with its control address and certificates (or a local socket path).',
 									)}
 								</p>
 								<Button size="sm" onClick={openAddNode}>
 									<Plus size={14} />
-									{t('添加首个 NSD 节点', 'Add first NSD node')}
+									{t('连接首台服务器', 'Add First Server')}
 								</Button>
 							</div>
 						) : (
@@ -419,10 +400,10 @@ export default defineComponent({
 								<table class={p.table}>
 									<thead>
 										<tr>
-											<th>{t('节点名称', 'Node')}</th>
-											<th>{t('传输与控制地址', 'Control Endpoint')}</th>
-											<th>{t('同步模式 / 权威地址', 'Sync Mode / DNS')}</th>
-											<th>{t('健康与版本', 'Health & Version')}</th>
+											<th>{t('服务器名称', 'Server')}</th>
+											<th>{t('控制地址', 'Control Address')}</th>
+											<th>{t('同步方式 / DNS 地址', 'Sync Mode / DNS')}</th>
+											<th>{t('状态', 'Status')}</th>
 											<th style={{ textAlign: 'right' }}>{t('操作', 'Actions')}</th>
 										</tr>
 									</thead>
@@ -442,9 +423,11 @@ export default defineComponent({
 													>
 														{n.name}
 													</button>
-													<div style={{ fontSize: '11.5px', color: 'var(--cf-muted)' }}>
-														pattern: <span class={p.mono}>{n.defaultPattern || 'default'}</span>
-													</div>
+													{n.defaultPattern && n.defaultPattern !== 'default' && (
+														<div style={{ fontSize: '11.5px', color: 'var(--cf-muted)' }}>
+															{t('分组', 'Group')}: <span class={p.mono}>{n.defaultPattern}</span>
+														</div>
+													)}
 												</td>
 												<td class={p.mono}>
 													<span class={p.typeBadge} style={{ marginRight: '6px' }}>
@@ -453,14 +436,14 @@ export default defineComponent({
 													{n.controlAddr}
 												</td>
 												<td class={p.mono}>
-													<div>{n.syncMode}</div>
+													<div>{n.syncMode === 'zonefile' ? t('本地文件', 'Zonefile') : t('主从同步', 'Primary Sync')}</div>
 													<div style={{ fontSize: '11.5px', color: 'var(--cf-muted)' }}>{n.dnsAddr || '-'}</div>
 												</td>
 												<td>
 													{n.healthy ? (
 														<span class={p.pillOk}>
 															<CheckCircle2 size={12} />
-															{n.nsdVersion || 'ONLINE'} · {String(n.zoneCount)} zones
+															{n.nsdVersion || 'ONLINE'} · {String(n.zoneCount)} {t('个域名', 'zones')}
 														</span>
 													) : (
 														<span class={p.pillErr} title={n.lastError}>
@@ -506,7 +489,7 @@ export default defineComponent({
 							<div class={p.panelHeader}>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
 									<Terminal size={17} />
-									<h2>{t(`节点实时运维 · ${node.name}`, `Live Node Operations · ${node.name}`)}</h2>
+									<h2>{t(`服务器管理 · ${node.name}`, `Server Tools · ${node.name}`)}</h2>
 								</div>
 								<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
 									<Button
@@ -514,7 +497,7 @@ export default defineComponent({
 										size="xs"
 										onClick={() => (opsTab.value = 'zones')}
 									>
-										{t('权威区状态 (zonestatus)', 'Zones (zonestatus)')}
+										{t('已加载域名', 'Loaded Domains')}
 									</Button>
 									<Button
 										variant={opsTab.value === 'tsig' ? 'default' : 'outline'}
@@ -522,7 +505,7 @@ export default defineComponent({
 										onClick={() => (opsTab.value = 'tsig')}
 									>
 										<KeyRound size={13} />
-										TSIG
+										{t('TSIG 密钥', 'TSIG Keys')}
 									</Button>
 									<Button
 										variant={opsTab.value === 'cookie' ? 'default' : 'outline'}
@@ -538,15 +521,15 @@ export default defineComponent({
 							{opsTab.value === 'zones' && (
 								<div class={p.panelBody}>
 									<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-										{['status', 'reconfig', 'reload', 'notify', 'force_transfer', 'write', 'log_reopen'].map((cmd) => (
+										{quickActions.map((act) => (
 											<Button
-												key={cmd}
+												key={act.cmd}
 												variant="outline"
 												size="xs"
 												disabled={opsLoading.value}
-												onClick={() => void runControl(cmd)}
+												onClick={() => void runControl(act.cmd)}
 											>
-												{cmd}
+												{act.label()}
 											</Button>
 										))}
 									</div>
@@ -759,12 +742,17 @@ export default defineComponent({
 							<form class={p.modalCard} onSubmit={submitNode}>
 								<div class={p.panelHeader}>
 									<div>
-										<h2>{nodeForm.id ? t('编辑 NSD 节点', 'Edit NSD Node') : t('添加 NSD 节点', 'Add NSD Node')}</h2>
+										<h2>{nodeForm.id ? t('编辑服务器', 'Edit Server') : t('连接服务器', 'Add Server')}</h2>
 										<p class={p.subtitle}>
-											{t(
-												'支持 TLS 1.3 mTLS 双向认证（兼容 X.509 v1 无 SAN 与 DNS:nsd 证书）及本地 Unix Socket。',
-												'Supports TLS 1.3 mTLS (including X.509 v1 and DNS:nsd certs) or local Unix Socket.',
-											)}
+											{systemInfo.value?.primaryListenAddr
+												? t(
+														`填写 NSD 控制地址与认证证书即可连接；主从同步源地址为 ${systemInfo.value.primaryListenAddr}。`,
+														`Enter the NSD control address and certificates. Primary sync address: ${systemInfo.value.primaryListenAddr}.`,
+													)
+												: t(
+														'填写 NSD 服务器的控制地址与认证证书，或使用本机 Socket 连接。',
+														'Enter the NSD server control address and certificates, or connect via a local socket.',
+													)}
 										</p>
 									</div>
 									<button type="button" class={p.iconBtn} onClick={() => (showModal.value = false)}>
@@ -775,7 +763,7 @@ export default defineComponent({
 								<div class={p.panelBody}>
 									<div class={p.formGrid}>
 										<div class={p.field}>
-											<label>{t('节点名称 *', 'Node Name *')}</label>
+											<label>{t('服务器名称 *', 'Server Name *')}</label>
 											<input
 												required
 												class={p.input}
@@ -785,25 +773,25 @@ export default defineComponent({
 											/>
 										</div>
 										<div class={p.field}>
-											<label>{t('控制传输协议', 'Transport')}</label>
+											<label>{t('连接方式', 'Connection')}</label>
 											<select
 												class={p.select}
 												value={nodeForm.transport}
 												onChange={(e) => (nodeForm.transport = (e.target as HTMLSelectElement).value)}
 											>
-												<option value="tls">TLS 1.3 mTLS (TCP)</option>
-												<option value="unix">Unix Domain Socket</option>
+												<option value="tls">{t('TLS 加密连接 (推荐)', 'TLS (Recommended)')}</option>
+												<option value="unix">{t('本机 Socket', 'Local Socket')}</option>
 											</select>
 										</div>
 										<div class={p.field}>
-											<label>{t('同步模式', 'Sync Mode')}</label>
+											<label>{t('同步方式', 'Sync Mode')}</label>
 											<select
 												class={p.select}
 												value={nodeForm.syncMode}
 												onChange={(e) => (nodeForm.syncMode = (e.target as HTMLSelectElement).value)}
 											>
-												<option value="primary">Hidden Primary (AXFR/IXFR + NOTIFY)</option>
-												<option value="zonefile">Zonefile + nsd-control reload</option>
+												<option value="primary">{t('自动主从同步 (推荐)', 'Automatic Sync (Recommended)')}</option>
+												<option value="zonefile">{t('本地 Zone 文件重载', 'Local Zonefile Reload')}</option>
 											</select>
 										</div>
 									</div>
@@ -812,8 +800,8 @@ export default defineComponent({
 										<div class={p.field}>
 											<label>
 												{nodeForm.transport === 'unix'
-													? t('Unix Socket 路径 *', 'Unix Socket Path *')
-													: t('控制端口地址 (host:port) *', 'Control Addr (host:port) *')}
+													? t('Socket 文件路径 *', 'Socket Path *')
+													: t('控制地址 (host:port) *', 'Control Address (host:port) *')}
 											</label>
 											<input
 												required
@@ -824,7 +812,7 @@ export default defineComponent({
 											/>
 										</div>
 										<div class={p.field}>
-											<label>{t('权威 DNS 地址 (用于 dig 拨测)', 'Authoritative DNS Addr (for dig)')}</label>
+											<label>{t('DNS 解析地址 (用于解析测试)', 'DNS Address (for lookup tests)')}</label>
 											<input
 												class={[p.input, p.mono]}
 												placeholder="127.0.0.1:5353"
@@ -833,7 +821,7 @@ export default defineComponent({
 											/>
 										</div>
 										<div class={p.field}>
-											<label>{t('默认 Pattern', 'Default Pattern')}</label>
+											<label>{t('默认分组', 'Default Group')}</label>
 											<input
 												class={[p.input, p.mono]}
 												placeholder="default"
@@ -902,7 +890,7 @@ export default defineComponent({
 									{nodeForm.syncMode === 'primary' && (
 										<div class={p.formGrid}>
 											<div class={p.field}>
-												<label>{t('AXFR/NOTIFY TSIG 密钥名 (可选)', 'AXFR/NOTIFY TSIG Key (Optional)')}</label>
+												<label>{t('同步认证 TSIG 密钥名 (可选)', 'Sync TSIG Key Name (Optional)')}</label>
 												<input
 													class={[p.input, p.mono]}
 													placeholder="sync-key"

@@ -77,8 +77,8 @@ export default defineComponent({
 							</h1>
 							<p class={p.subtitle}>
 								{t(
-									'实时采集自 NSD 远程控制接口 stats_noreset（支持 QTYPE、RCODE、UDP/TCP/DoT 与 IPv4/IPv6 维度）。',
-									'Collected live from NSD stats_noreset across QTYPE, RCODE, transport (UDP/TCP/DoT), and IPv4/IPv6.',
+									'查看实时 DNS 查询量、记录类型、响应状态与传输协议分布。',
+									'Monitor DNS query volume, record types, response codes, and transport breakdown.',
 								)}
 							</p>
 						</div>
@@ -95,7 +95,7 @@ export default defineComponent({
 							))}
 							<Button variant="outline" size="xs" loading={loading.value} onClick={() => void loadAnalytics()}>
 								<RefreshCw size={13} />
-								{t('采集刷新', 'Refresh')}
+								{t('刷新', 'Refresh')}
 							</Button>
 						</div>
 					</div>
@@ -142,7 +142,7 @@ export default defineComponent({
 						<div class={p.panelBody}>
 							{series.length === 0 ? (
 								<div class={p.emptyState}>
-									<p>{t('暂无查询采样数据，向 NSD 发起 dig 查询后点击刷新即可查看实时统计。', 'No query telemetry yet. Send DNS queries to NSD and refresh.')}</p>
+									<p>{t('暂无查询数据，域名收到 DNS 解析请求后将自动展示趋势图。', 'No query data yet. Analytics will appear automatically as DNS queries arrive.')}</p>
 								</div>
 							) : (
 								<div>

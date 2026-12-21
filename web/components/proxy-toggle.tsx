@@ -29,8 +29,8 @@ export default defineComponent({
 					onClick={() => emit('toggle', !props.proxied)}
 					title={
 						props.proxied
-							? t('已开启代理（解析到 Edge Proxy Pool）', 'Proxied (resolves to Edge Proxy Pool)')
-							: t('仅 DNS 解析（直接返回源站）', 'DNS only (resolves directly to origin)')
+							? t('已开启代理（通过代理地址池转发）', 'Proxied (routed via proxy pool)')
+							: t('仅 DNS 解析（直接返回目标地址）', 'DNS only (resolves directly to target)')
 					}
 				>
 					{props.proxied ? <Cloud size={14} /> : <CloudOff size={14} />}

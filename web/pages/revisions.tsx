@@ -60,8 +60,8 @@ export default defineComponent({
 			if (
 				!window.confirm(
 					t(
-						`确定回滚到 Serial ${String(rev.newSerial)} 的快照吗？系统将生成新的递增 Serial 并推送到 NSD。`,
-						`Roll back to Serial ${String(rev.newSerial)}? A new incremented SOA serial will be published to NSD.`,
+						`确定恢复到版本 ${String(rev.newSerial)} 吗？恢复后将立即生效。`,
+						`Restore version ${String(rev.newSerial)}? Changes will take effect immediately.`,
 					),
 				)
 			) {
@@ -96,13 +96,13 @@ export default defineComponent({
 						<div>
 							<h1>
 								{zone
-									? t(`版本历史与审计日志 · ${zone.name}`, `Revisions & Audit · ${zone.name}`)
-									: t('版本历史与审计日志', 'Revisions & Audit')}
+									? t(`变更历史 · ${zone.name}`, `Change History · ${zone.name}`)
+									: t('变更历史', 'Change History')}
 							</h1>
 							<p class={p.subtitle}>
 								{t(
-									'每次 DNS 变更均留存不可变 ZoneRevision 快照与增量 RR Diff，支持一键回滚并自动触发 NSD IXFR/Reload。',
-									'Every DNS mutation records an immutable ZoneRevision snapshot and RR diff with one-click rollback.',
+									'记录每一次 DNS 解析变更的详细差异，支持随时一键恢复到任意历史版本。',
+									'Track every DNS change with full diffs and restore any previous version with one click.',
 								)}
 							</p>
 						</div>

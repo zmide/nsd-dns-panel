@@ -139,21 +139,21 @@ export default defineComponent({
 				const edge =
 					props.zone.proxyIpv4Pool.length > 0
 						? props.zone.proxyIpv4Pool.join(', ')
-						: props.zone.proxyCnameTarget || t('已配置代理池', 'configured Edge Pool');
+						: props.zone.proxyCnameTarget || t('代理地址池', 'Proxy Pool');
 				return t(
-					`${host} 指向源站 ${target}，且流量将通过小黄云代理（权威返回 ${edge}）。`,
-					`${host} points to ${target} and has its traffic proxied via Edge Pool (${edge}).`,
+					`${host} 指向 ${target}，流量将通过代理转发（对外返回 ${edge}）。`,
+					`${host} points to ${target} and has its traffic proxied (${edge}).`,
 				);
 			}
 			if (form.recordType === 'CNAME' && (form.name.trim() === '' || form.name.trim() === '@')) {
 				return props.zone.flattenMode !== 'disabled'
 					? t(
-							`根域名 ${host} 是 ${target} 的别名，将自动启用 CNAME Flattening 扁平化为 A/AAAA。`,
+							`根域名 ${host} 是 ${target} 的别名，将自动启用 CNAME Flattening 扁平化解析。`,
 							`Apex ${host} is an alias of ${target} with automatic CNAME Flattening enabled.`,
 						)
 					: t(
-							`注意：当前 Zone 已关闭 CNAME Flattening，RFC 1034 不允许根域名 @ 添加 CNAME。`,
-							`Warning: CNAME Flattening is disabled; RFC 1034 disallows apex (@) CNAME.`,
+							`注意：当前域名已关闭 CNAME 扁平化，暂不支持对根域名 @ 添加 CNAME。`,
+							`Warning: CNAME Flattening is disabled; root (@) CNAME records are not allowed.`,
 						);
 			}
 			return t(
@@ -482,7 +482,7 @@ export default defineComponent({
 						</Button>
 						<Button type="submit" size="sm" disabled={props.saving}>
 							<Save size={14} />
-							{props.saving ? t('正在同步 NSD…', 'Syncing NSD…') : t('保存并发布', 'Save')}
+							{props.saving ? t('正在保存…', 'Saving…') : t('保存', 'Save')}
 						</Button>
 					</div>
 				</div>

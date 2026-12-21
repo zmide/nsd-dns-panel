@@ -27,7 +27,6 @@ import {
 	startSyncStream,
 	stopSyncStream,
 	t,
-	wsConnected,
 	zones,
 } from '@/lib/api';
 import { language, setLanguage } from '@/lib/i18n';
@@ -95,6 +94,13 @@ export default defineComponent({
 						? s.syncFail
 						: s.syncWarn;
 
+			const syncLabel =
+				zDetail?.syncStatus === 'synced'
+					? t('已同步', 'Synced')
+					: zDetail?.syncStatus === 'failed'
+						? t('同步异常', 'Sync Failed')
+						: t('同步中', 'Syncing');
+
 			return (
 				<div class={s.shell}>
 					<aside class={s.sidebar}>
@@ -104,7 +110,7 @@ export default defineComponent({
 							</div>
 							<div class={s.brandText}>
 								<strong>NSD DNS</strong>
-								<small>{t('权威解析控制台', 'Authoritative DNS')}</small>
+								<small>{t('DNS 解析管理', 'DNS Management')}</small>
 							</div>
 						</RouterLink>
 
@@ -115,7 +121,7 @@ export default defineComponent({
 								value={currentZoneId.value}
 								onChange={onSelectZone}
 							>
-								<option value="">{t('全部域名总览', 'All Domains')}</option>
+								<option value="">{t('全部域名', 'All Domains')}</option>
 								{zones.value.map((z) => (
 									<option key={z.id} value={z.id}>
 										{z.name}
@@ -126,7 +132,7 @@ export default defineComponent({
 
 						{zid && (
 							<div class={s.navSection}>
-								<div class={s.navTitle}>{t('域名 DNS 管理', 'Zone DNS')}</div>
+								<div class={s.navTitle}>{t('域名管理', 'Domain')}</div>
 								<RouterLink
 									to={{ name: 'records', params: { id: zid } }}
 									class={[s.navLink, route.name === 'records' && s.active]}
@@ -146,20 +152,20 @@ export default defineComponent({
 									class={[s.navLink, route.name === 'analytics' && s.active]}
 								>
 									<BarChart3 size={16} />
-									{t('DNS 分析', 'DNS Analytics')}
+									{t('流量分析', 'Analytics')}
 								</RouterLink>
 								<RouterLink
 									to={{ name: 'revisions', params: { id: zid } }}
 									class={[s.navLink, route.name === 'revisions' && s.active]}
 								>
 									<History size={16} />
-									{t('版本历史与回滚', 'Revisions & Audit')}
+									{t('变更历史', 'Change History')}
 								</RouterLink>
 							</div>
 						)}
 
 						<div class={s.navSection}>
-							<div class={s.navTitle}>{t('全局基础设施', 'Infrastructure')}</div>
+							<div class={s.navTitle}>{t('系统管理', 'System')}</div>
 							<RouterLink to="/" class={[s.navLink, route.name === 'zones' && s.active]}>
 								<Globe size={16} />
 								{t('域名列表', 'Domains')}
@@ -170,7 +176,7 @@ export default defineComponent({
 							</RouterLink>
 							<RouterLink to="/cluster" class={[s.navLink, route.name === 'cluster' && s.active]}>
 								<Server size={16} />
-								{t('NSD 节点与协议运维', 'NSD Cluster & Ops')}
+								{t('服务器节点', 'DNS Servers')}
 							</RouterLink>
 						</div>
 
@@ -211,20 +217,14 @@ export default defineComponent({
 								{zDetail && (
 									<span class={[s.syncPill, syncClass]}>
 										<Activity size={13} />
-										{zDetail.syncStatus.toUpperCase()} · Serial {String(zDetail.serial)}
+										{syncLabel} · {t('版本', 'Serial')} {String(zDetail.serial)}
 									</span>
 								)}
-								<span
-									class={[s.syncPill, wsConnected.value ? s.syncSynced : '']}
-									title={t('Luxo 二进制 WebSocket 实时订阅', 'Luxo Binary WebSocket stream')}
-								>
-									Luxo Binary {wsConnected.value ? '· Live' : ''}
-								</span>
 								<button
 									class={s.prefBtn}
 									onClick={() => void refreshOverview()}
 									disabled={loading.value}
-									title={t('刷新状态', 'Refresh')}
+									title={t('刷新', 'Refresh')}
 								>
 									<RefreshCw size={15} class={loading.value ? s.spin : ''} />
 								</button>

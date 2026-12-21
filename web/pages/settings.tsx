@@ -115,7 +115,7 @@ export default defineComponent({
 					},
 					$select: SELECT.zoneDetail,
 				});
-				notify(t('DNS 设置已保存并同步到 NSD', 'DNS settings saved and synced to NSD'));
+				notify(t('DNS 设置已保存并生效', 'DNS settings saved'));
 				await Promise.all([loadAll(), refreshOverview()]);
 			} catch (err) {
 				notify(errorMessage(err), true);
@@ -131,7 +131,7 @@ export default defineComponent({
 					zoneId: zoneId.value,
 					$select: SELECT.dnssecStatus,
 				})) as unknown as DnssecStatus;
-				notify(t('DNSSEC 已启用（ECDSAP256SHA256），请将 DS 记录配置到域名注册商', 'DNSSEC enabled (ECDSAP256SHA256)'));
+				notify(t('DNSSEC 已启用，请将下方 DS 记录添加到您的域名注册商', 'DNSSEC enabled — add the DS record at your registrar'));
 				await Promise.all([loadZoneDetail(zoneId.value), refreshOverview()]);
 			} catch (err) {
 				notify(errorMessage(err), true);
@@ -147,7 +147,7 @@ export default defineComponent({
 					zoneId: zoneId.value,
 					$select: SELECT.dnssecStatus,
 				})) as unknown as DnssecStatus;
-				notify(t('ZSK 密钥轮换完成并已重新签名同步 NSD', 'ZSK rolled over and zone re-signed'));
+				notify(t('签名密钥轮换完成', 'ZSK rolled over and re-signed'));
 				await loadZoneDetail(zoneId.value);
 			} catch (err) {
 				notify(errorMessage(err), true);
@@ -166,7 +166,7 @@ export default defineComponent({
 					zoneId: zoneId.value,
 					$select: SELECT.dnssecStatus,
 				})) as unknown as DnssecStatus;
-				notify(t('DNSSEC 已关闭并恢复未签名区', 'DNSSEC disabled'));
+				notify(t('DNSSEC 已关闭', 'DNSSEC disabled'));
 				await Promise.all([loadZoneDetail(zoneId.value), refreshOverview()]);
 			} catch (err) {
 				notify(errorMessage(err), true);
@@ -197,8 +197,8 @@ export default defineComponent({
 							<h1>{t(`DNS 设置与 DNSSEC · ${zone.name}`, `DNS Settings & DNSSEC · ${zone.name}`)}</h1>
 							<p class={p.subtitle}>
 								{t(
-									'管理纯 Go ECDSA DNSSEC 签名、小黄云代理池、CNAME Flattening 与 SOA / RFC 9432 Catalog Zone v2。',
-									'Configure pure-Go DNSSEC signing, Edge Proxy Pool, CNAME Flattening, SOA timers & RFC 9432 Catalog Zone v2.',
+									'配置域名的 DNSSEC 安全签名、代理地址池、CNAME 扁平化与基础解析参数。',
+									'Configure DNSSEC signing, proxy pools, CNAME flattening, and domain settings.',
 								)}
 							</p>
 						</div>
@@ -213,8 +213,8 @@ export default defineComponent({
 									<h2>DNSSEC</h2>
 									<p class={p.subtitle}>
 										{t(
-											'内置 ECDSAP256SHA256 (Algorithm 13) KSK/ZSK 离线签名与 NSEC 链，直接向 NSD 分发已签名权威区。',
-											'Pure-Go ECDSAP256SHA256 (Alg 13) KSK/ZSK signing with NSEC chain pushed directly to NSD.',
+											'开启后自动为域名生成加密签名，防止解析劫持。启用后请将 DS 记录添加到域名注册商。',
+											'Automatically signs your DNS records to protect visitors from spoofing. Add the DS record at your registrar.',
 										)}
 									</p>
 								</div>
@@ -310,11 +310,11 @@ export default defineComponent({
 								<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 									<Cloud size={18} style={{ color: 'var(--cf-orange)' }} />
 									<div>
-										<h2>{t('小黄云代理池与 CNAME 扁平化', 'Edge Proxy Pool & CNAME Flattening')}</h2>
+										<h2>{t('代理地址池与 CNAME 扁平化', 'Proxy Pool & CNAME Flattening')}</h2>
 										<p class={p.subtitle}>
 											{t(
-												'配置记录开启「已代理 (小黄云)」时权威返回的边缘 IP 池，以及根域名 @ CNAME 自动扁平化策略。',
-												'Configure the Edge IP pool returned for Proxied (Orange Cloud) records and CNAME Flattening behavior.',
+												'设置记录开启「已代理」时返回的边缘 IP 地址，以及根域名 @ CNAME 的自动解析方式。',
+												'Configure edge IPs returned for Proxied records and CNAME flattening behavior.',
 											)}
 										</p>
 									</div>
@@ -323,7 +323,7 @@ export default defineComponent({
 							<div class={p.panelBody}>
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('Edge Proxy IPv4 池 (逗号分隔)', 'Edge Proxy IPv4 Pool')}</label>
+										<label>{t('代理 IPv4 地址池 (逗号分隔)', 'Proxy IPv4 Pool')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="198.51.100.77, 198.51.100.78"
@@ -332,7 +332,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('Edge Proxy IPv6 池 (可选)', 'Edge Proxy IPv6 Pool')}</label>
+										<label>{t('代理 IPv6 地址池 (可选)', 'Proxy IPv6 Pool')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="2001:db8::77"
@@ -341,7 +341,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('Edge Proxy CNAME 目标 (可选)', 'Edge Proxy CNAME Target')}</label>
+										<label>{t('代理 CNAME 目标 (可选)', 'Proxy CNAME Target')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="edge.cdn.example.net"
@@ -350,15 +350,15 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('CNAME 扁平化模式', 'CNAME Flattening Mode')}</label>
+										<label>{t('CNAME 扁平化模式', 'CNAME Flattening')}</label>
 										<select
 											class={p.select}
 											value={form.flattenMode}
 											onChange={(e) => (form.flattenMode = (e.target as HTMLSelectElement).value)}
 										>
-											<option value="apex">{t('仅扁平化根域名 @ (apex)', 'Flatten at apex (default)')}</option>
-											<option value="all">{t('扁平化所有 CNAME (all)', 'Flatten all CNAMEs')}</option>
-											<option value="disabled">{t('关闭 (严格遵循 RFC 1034)', 'Disabled (strict RFC 1034)')}</option>
+											<option value="apex">{t('仅扁平化根域名 @ (推荐)', 'Flatten at apex (recommended)')}</option>
+											<option value="all">{t('扁平化所有 CNAME', 'Flatten all CNAMEs')}</option>
+											<option value="disabled">{t('关闭 (不允许根域名 CNAME)', 'Disabled')}</option>
 										</select>
 									</div>
 								</div>
@@ -368,23 +368,23 @@ export default defineComponent({
 						<div class={p.panel}>
 							<div class={p.panelHeader}>
 								<div>
-									<h2>{t('SOA 参数、权威 NS 与 Catalog Zone v2', 'SOA, Nameservers & RFC 9432 Catalog Zone v2')}</h2>
+									<h2>{t('名称服务器与高级参数', 'Nameservers & Advanced Settings')}</h2>
 									<p class={p.subtitle}>
 										{t(
-											'配置 NSD 同步 Pattern、SOA 定时器以及是否纳入 RFC 9432 Catalog Zone 自动集群分发。',
-											'Tune NSD pattern, SOA timers, authoritative NS set, and RFC 9432 Catalog Zone v2 membership.',
+											'自定义域名的名称服务器、默认 TTL 与缓存刷新时间。',
+											'Customize nameservers, default TTL, and SOA refresh timers.',
 										)}
 									</p>
 								</div>
 								<Button type="submit" size="sm" loading={savingSettings.value}>
 									<Save size={14} />
-									{t('保存并同步 NSD', 'Save Settings')}
+									{t('保存设置', 'Save Settings')}
 								</Button>
 							</div>
 							<div class={p.panelBody}>
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('NSD Pattern', 'NSD Pattern')}</label>
+										<label>{t('服务器分组', 'Server Group')}</label>
 										<input
 											class={[p.input, p.mono]}
 											value={form.pattern}
@@ -392,7 +392,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('主 NS (SOA MNAME)', 'Primary NS (MNAME)')}</label>
+										<label>{t('主名称服务器 (Primary NS)', 'Primary NS')}</label>
 										<input
 											class={[p.input, p.mono]}
 											value={form.primaryNs}
@@ -400,7 +400,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('管理员邮箱 (SOA RNAME)', 'Admin Email (RNAME)')}</label>
+										<label>{t('管理员邮箱', 'Admin Email')}</label>
 										<input
 											class={[p.input, p.mono]}
 											value={form.adminEmail}
@@ -408,7 +408,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('权威 NS 列表 (逗号分隔)', 'Nameservers')}</label>
+										<label>{t('名称服务器列表 (逗号分隔)', 'Nameservers')}</label>
 										<input
 											class={[p.input, p.mono]}
 											value={form.nameserversText}
@@ -467,7 +467,7 @@ export default defineComponent({
 
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('Catalog Zone 分组 (group.property)', 'Catalog Group Property')}</label>
+										<label>{t('集群同步分组 (可选)', 'Cluster Sync Group')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="default"
@@ -482,7 +482,7 @@ export default defineComponent({
 												checked={form.catalogEnabled}
 												onChange={(e) => (form.catalogEnabled = (e.target as HTMLInputElement).checked)}
 											/>
-											{t('加入 RFC 9432 Catalog Zone v2 自动分发', 'Include in RFC 9432 Catalog Zone v2')}
+											{t('自动同步到集群节点', 'Auto-sync across cluster nodes')}
 										</label>
 									</div>
 									<div class={p.field}>
@@ -492,7 +492,7 @@ export default defineComponent({
 												checked={form.paused}
 												onChange={(e) => (form.paused = (e.target as HTMLInputElement).checked)}
 											/>
-											{t('暂停向 NSD 推送此域名', 'Pause NSD synchronization')}
+											{t('暂停该域名的解析同步', 'Pause DNS updates for this domain')}
 										</label>
 									</div>
 								</div>
@@ -503,16 +503,16 @@ export default defineComponent({
 					{/* Node Sync Statuses */}
 					<div class={p.panel}>
 						<div class={p.panelHeader}>
-							<h2>{t('各 NSD 节点权威同步状态', 'Per-Node NSD Sync Status')}</h2>
+							<h2>{t('服务器同步状态', 'Server Sync Status')}</h2>
 						</div>
 						<div class={p.tableWrap}>
 							<table class={p.table}>
 								<thead>
 									<tr>
-										<th>{t('节点', 'Node')}</th>
-										<th>{t('状态', 'State')}</th>
-										<th>Served Serial</th>
-										<th>Commit Serial</th>
+										<th>{t('服务器', 'Server')}</th>
+										<th>{t('状态', 'Status')}</th>
+										<th>{t('当前版本', 'Served Serial')}</th>
+										<th>{t('待提交版本', 'Commit Serial')}</th>
 										<th>{t('错误信息', 'Last Error')}</th>
 									</tr>
 								</thead>
@@ -520,7 +520,7 @@ export default defineComponent({
 									{zone.nodeStatuses.length === 0 ? (
 										<tr>
 											<td colspan={5} style={{ color: 'var(--cf-muted)', textAlign: 'center', padding: '20px' }}>
-												{t('尚未关联 NSD 节点', 'No NSD nodes attached')}
+												{t('尚未连接任何服务器', 'No servers connected')}
 											</td>
 										</tr>
 									) : (

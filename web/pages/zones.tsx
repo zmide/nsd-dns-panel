@@ -110,7 +110,7 @@ export default defineComponent({
 					},
 					$select: SELECT.zoneDetail,
 				});
-				notify(t(`域名 ${created.name} 已创建并触发 NSD 同步`, `Domain ${created.name} created and synced`));
+				notify(t(`域名 ${created.name} 已创建并生效`, `Domain ${created.name} created`));
 				showCreate.value = false;
 				resetCreateForm();
 				await refreshOverview();
@@ -130,11 +130,16 @@ export default defineComponent({
 					force: true,
 					$select: SELECT.syncReport,
 				});
-				const st = (report.syncStatus || 'synced').toUpperCase();
+				const st =
+					report.syncStatus === 'synced'
+						? t('已同步', 'Synced')
+						: report.syncStatus === 'failed'
+							? t('同步失败', 'Failed')
+							: t('同步中', 'Syncing');
 				notify(
 					t(
-						`${z.name} 同步完成：${st} (Serial ${String(report.serial)})`,
-						`${z.name} sync ${st} (Serial ${String(report.serial)})`,
+						`${z.name} ${st}（版本 ${String(report.serial)}）`,
+						`${z.name} ${st} (Serial ${String(report.serial)})`,
 					),
 					report.syncStatus === 'failed',
 				);
@@ -173,8 +178,8 @@ export default defineComponent({
 				});
 				notify(
 					!z.paused
-						? t(`已暂停 ${z.name} 的 NSD 推送`, `Paused syncing for ${z.name}`)
-						: t(`已恢复 ${z.name} 的 NSD 推送`, `Resumed syncing for ${z.name}`),
+						? t(`已暂停 ${z.name} 的解析同步`, `Paused syncing for ${z.name}`)
+						: t(`已恢复 ${z.name} 的解析同步`, `Resumed syncing for ${z.name}`),
 				);
 				await refreshOverview();
 			} catch (err) {
@@ -188,8 +193,8 @@ export default defineComponent({
 			if (
 				!window.confirm(
 					t(
-						`确定要删除域名 ${z.name} 吗？这将从所有关联 NSD 节点移除该权威区。`,
-						`Delete domain ${z.name}? This will remove the zone from all NSD nodes.`,
+						`确定要删除域名 ${z.name} 吗？删除后将停止该域名的 DNS 解析服务。`,
+						`Delete domain ${z.name}? This will stop serving DNS for this domain.`,
 					),
 				)
 			) {
@@ -211,11 +216,11 @@ export default defineComponent({
 			<div class={p.page}>
 				<div class={p.pageHeader}>
 					<div>
-						<h1>{t('权威域名总览', 'Authoritative Domains')}</h1>
+						<h1>{t('域名列表', 'Domains')}</h1>
 						<p class={p.subtitle}>
 							{t(
-								'对齐 Cloudflare DNS 的 NSD 权威解析控制平面 · Luxo 二进制协议 + Hidden Primary / Zonefile 双同步引擎',
-								'Cloudflare-aligned authoritative DNS control plane for NSD · Luxo Binary RPC + Hidden Primary / Zonefile sync',
+								'集中管理域名的 DNS 解析记录、代理转发、DNSSEC 安全签名与访问流量统计。',
+								'Manage DNS records, proxy routing, DNSSEC signing, and traffic analytics for your domains.',
 							)}
 						</p>
 					</div>
@@ -223,7 +228,7 @@ export default defineComponent({
 						<RouterLink to="/cluster">
 							<Button variant="outline" size="sm">
 								<Server size={14} />
-								{t('管理 NSD 节点', 'NSD Cluster')}
+								{t('服务器节点', 'DNS Servers')}
 							</Button>
 						</RouterLink>
 						<Button size="sm" onClick={() => (showCreate.value = true)}>
@@ -235,33 +240,29 @@ export default defineComponent({
 
 				<div class={p.kpiGrid}>
 					<div class={p.kpiCard}>
-						<span>{t('托管域名 (Zones)', 'Hosted Domains')}</span>
+						<span>{t('托管域名', 'Domains')}</span>
 						<strong>{zones.value.length}</strong>
-						<small>
-							{systemInfo.value?.syncDriver
-								? `${t('同步驱动', 'Driver')}: ${systemInfo.value.syncDriver}`
-								: t('权威主控', 'Authoritative')}
-						</small>
+						<small>{t('已添加的解析域名', 'Managed domains')}</small>
 					</div>
 					<div class={p.kpiCard}>
-						<span>{t('DNS 记录总数', 'Total Records')}</span>
+						<span>{t('DNS 记录', 'DNS Records')}</span>
 						<strong>{String(systemInfo.value?.recordCount ?? 0)}</strong>
-						<small>{t('支持 19 种 RR 类型与自动扁平化', '19 RR types & CNAME flattening')}</small>
+						<small>{t('支持常见及高级解析记录类型', 'A, AAAA, CNAME, MX, TXT, SRV, CAA…')}</small>
 					</div>
 					<div class={p.kpiCard}>
-						<span>{t('小黄云代理记录', 'Proxied Records')}</span>
+						<span>{t('已开启代理', 'Proxied Records')}</span>
 						<strong style={{ color: 'var(--cf-orange)' }}>{totalProxied.value}</strong>
-						<small>{t('动态映射至 Edge Proxy Pool', 'Compiled to Edge Proxy Pool')}</small>
+						<small>{t('通过代理地址池转发流量', 'Routed via proxy IP pool')}</small>
 					</div>
 					<div class={p.kpiCard}>
-						<span>{t('健康 NSD 节点', 'Healthy NSD Nodes')}</span>
+						<span>{t('在线服务器', 'Online Servers')}</span>
 						<strong>
 							{healthyNodes.value} / {nodes.value.length}
 						</strong>
-						<small class={p.mono}>
-							{systemInfo.value?.primaryListenAddr
-								? `Primary ${systemInfo.value.primaryListenAddr}`
-								: t('未配置 Hidden Primary', 'No Hidden Primary')}
+						<small>
+							{nodes.value.length > 0
+								? t('DNS 解析节点在线状态', 'DNS server health')
+								: t('请先连接至少一台服务器', 'Connect a server to start')}
 						</small>
 					</div>
 				</div>
@@ -271,7 +272,7 @@ export default defineComponent({
 						<div class={p.searchWrap}>
 							<Search size={15} />
 							<input
-								placeholder={t('搜索域名或 NSD Pattern…', 'Search domains or NSD pattern…')}
+								placeholder={t('搜索域名…', 'Search domains…')}
 								value={search.value}
 								onInput={(e) => (search.value = (e.target as HTMLInputElement).value)}
 							/>
@@ -285,21 +286,21 @@ export default defineComponent({
 					{filteredZones.value.length === 0 ? (
 						<div class={p.emptyState}>
 							<Globe size={36} />
-							<h3>{t('尚未添加权威域名', 'No domains configured yet')}</h3>
+							<h3>{t('尚未添加域名', 'No domains yet')}</h3>
 							<p>
 								{nodes.value.length === 0
 									? t(
-											'建议先前往「NSD 节点与协议运维」接入 NSD 控制节点，再添加首个域名。',
-											'Connect an NSD node in NSD Cluster & Ops first, then add your first domain.',
+											'建议先前往「服务器节点」连接您的 DNS 服务器，再添加首个域名。',
+											'Connect a DNS server first, then add your first domain.',
 										)
-									: t('立即添加您的第一个域名，支持粘贴 BIND 文件一键导入。', 'Add your first domain with optional BIND zone import.')}
+									: t('点击下方按钮添加您的第一个域名，支持粘贴 BIND 文件一键导入。', 'Add your first domain with optional BIND file import.')}
 							</p>
 							<div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
 								{nodes.value.length === 0 && (
 									<RouterLink to="/cluster">
 										<Button variant="outline" size="sm">
 											<Server size={14} />
-											{t('接入 NSD 节点', 'Connect NSD Node')}
+											{t('连接服务器', 'Connect Server')}
 										</Button>
 									</RouterLink>
 								)}
@@ -315,11 +316,11 @@ export default defineComponent({
 								<thead>
 									<tr>
 										<th>{t('域名', 'Domain')}</th>
-										<th>{t('同步状态', 'Sync Status')}</th>
-										<th>SOA Serial</th>
+										<th>{t('状态', 'Status')}</th>
+										<th>{t('当前版本', 'Serial')}</th>
 										<th>{t('记录 / 代理', 'Records / Proxied')}</th>
 										<th>DNSSEC</th>
-										<th>{t('扁平化策略', 'Flattening')}</th>
+										<th>{t('CNAME 扁平化', 'Flattening')}</th>
 										<th style={{ textAlign: 'right' }}>{t('操作', 'Actions')}</th>
 									</tr>
 								</thead>
@@ -331,6 +332,12 @@ export default defineComponent({
 												: z.syncStatus === 'failed'
 													? p.pillErr
 													: p.pillWarn;
+										const statusText =
+											z.syncStatus === 'synced'
+												? t('已生效', 'Active')
+												: z.syncStatus === 'failed'
+													? t('同步异常', 'Error')
+													: t('同步中', 'Syncing');
 										return (
 											<tr key={z.id}>
 												<td>
@@ -343,13 +350,10 @@ export default defineComponent({
 														</RouterLink>
 														{z.paused && <Badge variant="secondary">{t('已暂停', 'Paused')}</Badge>}
 													</div>
-													<div style={{ fontSize: '11.5px', color: 'var(--cf-muted)' }}>
-														pattern: <span class={p.mono}>{z.pattern || 'default'}</span>
-													</div>
 												</td>
 												<td>
 													<span class={pillClass}>
-														{z.syncStatus.toUpperCase()} · {String(z.syncedNodes)}/{String(z.totalNodes)}
+														{statusText} · {String(z.syncedNodes)}/{String(z.totalNodes)}
 													</span>
 												</td>
 												<td class={p.mono}>{String(z.serial)}</td>
@@ -398,7 +402,7 @@ export default defineComponent({
 															class={p.iconBtn}
 															disabled={busyId.value === z.id}
 															onClick={() => void syncZoneNow(z)}
-															title={t('立即强制同步 NSD', 'Force sync to NSD')}
+															title={t('立即同步', 'Sync now')}
 														>
 															<RefreshCw size={15} />
 														</button>
@@ -434,11 +438,11 @@ export default defineComponent({
 						<form class={p.modalCard} onSubmit={submitCreate}>
 							<div class={p.panelHeader}>
 								<div>
-									<h2>{t('添加权威域名 (Add a site)', 'Add a Domain')}</h2>
+									<h2>{t('添加域名', 'Add a Domain')}</h2>
 									<p class={p.subtitle}>
 										{t(
-											'创建后将自动分配 SOA/NS、注册到 NSD 节点（Catalog Zone 或 addzone），并立即可用。',
-											'Creates SOA/NS records, registers the zone on NSD nodes, and starts serving immediately.',
+											'输入域名即可开始管理解析记录，也可以直接粘贴现有 BIND 文件一键导入。',
+											'Enter a domain to start managing DNS records, or paste an existing BIND zone file to import.',
 										)}
 									</p>
 								</div>
@@ -454,7 +458,7 @@ export default defineComponent({
 							<div class={p.panelBody}>
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('域名 (Domain Name) *', 'Domain Name *')}</label>
+										<label>{t('域名 *', 'Domain Name *')}</label>
 										<input
 											required
 											class={[p.input, p.mono]}
@@ -464,7 +468,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('NSD Pattern 名称', 'NSD Pattern')}</label>
+										<label>{t('服务器分组 (可选)', 'Server Group (Optional)')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="default"
@@ -473,22 +477,22 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('CNAME 扁平化模式', 'CNAME Flattening')}</label>
+										<label>{t('CNAME 扁平化', 'CNAME Flattening')}</label>
 										<select
 											class={p.select}
 											value={createForm.flattenMode}
 											onChange={(e) => (createForm.flattenMode = (e.target as HTMLSelectElement).value)}
 										>
-											<option value="apex">{t('仅根域名扁平化 (apex · 推荐)', 'Flatten at apex (recommended)')}</option>
-											<option value="all">{t('全部 CNAME 扁平化 (all)', 'Flatten all CNAMEs')}</option>
-											<option value="disabled">{t('关闭扁平化 (disabled)', 'Disabled')}</option>
+											<option value="apex">{t('仅根域名扁平化 (推荐)', 'Flatten at apex (recommended)')}</option>
+											<option value="all">{t('全部 CNAME 扁平化', 'Flatten all CNAMEs')}</option>
+											<option value="disabled">{t('关闭', 'Disabled')}</option>
 										</select>
 									</div>
 								</div>
 
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('Edge Proxy IPv4 代理池 (小黄云)', 'Edge Proxy IPv4 Pool (Orange Cloud)')}</label>
+										<label>{t('代理 IPv4 地址池 (开启代理时返回)', 'Proxy IPv4 Pool (for Proxied records)')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="198.51.100.77, 198.51.100.78"
@@ -497,7 +501,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('Edge Proxy IPv6 代理池 (可选)', 'Edge Proxy IPv6 Pool (Optional)')}</label>
+										<label>{t('代理 IPv6 地址池 (可选)', 'Proxy IPv6 Pool (Optional)')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="2001:db8::77"
@@ -509,7 +513,7 @@ export default defineComponent({
 
 								<div class={p.formGrid}>
 									<div class={p.field}>
-										<label>{t('主 NS 服务器 (可选)', 'Primary NS (Optional)')}</label>
+										<label>{t('主名称服务器 (可选)', 'Primary Nameserver (Optional)')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="ns1.example.com"
@@ -518,7 +522,7 @@ export default defineComponent({
 										/>
 									</div>
 									<div class={p.field}>
-										<label>{t('权威 NS 列表 (逗号分隔，可选)', 'Nameservers (comma-separated)')}</label>
+										<label>{t('名称服务器列表 (逗号分隔，可选)', 'Nameservers (comma-separated)')}</label>
 										<input
 											class={[p.input, p.mono]}
 											placeholder="ns1.example.com, ns2.example.com"
@@ -529,7 +533,7 @@ export default defineComponent({
 								</div>
 
 								<div class={p.field}>
-									<label>{t('初始 BIND Zone 记录 (可选，粘贴即导入)', 'Initial BIND Records (Optional)')}</label>
+									<label>{t('初始 BIND 记录 (可选，粘贴即导入)', 'Initial BIND Records (Optional)')}</label>
 									<textarea
 										class={p.textarea}
 										placeholder="www IN A 203.0.113.10&#10;@ IN TXT &quot;v=spf1 ~all&quot;"
@@ -550,7 +554,7 @@ export default defineComponent({
 									</Button>
 									<Button type="submit" size="sm" loading={creating.value}>
 										<Plus size={14} />
-										{t('创建并同步到 NSD', 'Create & Sync')}
+										{t('创建域名', 'Create Domain')}
 									</Button>
 								</div>
 							</div>
