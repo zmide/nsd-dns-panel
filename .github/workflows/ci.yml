@@ -70,9 +70,9 @@ jobs:
         run: |
           sh -n docker/entrypoint.sh
           sh -n docker/healthcheck.sh
-          sh -n scripts/ci/resolve-version.sh
-          sh -n scripts/ci/build-release.sh
-          sh -n scripts/ci/publish-release.sh
+          bash -n scripts/ci/resolve-version.sh
+          bash -n scripts/ci/build-release.sh
+          bash -n scripts/ci/publish-release.sh
           docker compose config -q
 
       - name: Setup Docker Buildx
