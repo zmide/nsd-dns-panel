@@ -1,0 +1,78 @@
+@use '../../../styles/variables/colors' as *;
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--tile-card-gap, $spacing-4);
+	border-radius: var(--tile-card-radius, $radius-lg);
+	border: 1px solid var(--tile-card-border, $border);
+	background-color: var(--tile-card-background, $background);
+	color: $foreground;
+	box-shadow: var(--tile-card-shadow, $shadow);
+	overflow: hidden;
+	transition: box-shadow $transition-normal;
+
+	&:hover {
+		box-shadow: var(--tile-card-hover-shadow, $shadow-md);
+	}
+}
+
+.cardHeader {
+	display: grid;
+	grid-template-columns: 1fr;
+	grid-auto-rows: min-content;
+	align-items: start;
+	gap: $spacing-1;
+	padding: var(--tile-card-header-padding, $spacing-6 $spacing-6 0);
+
+	&:last-child {
+		padding-bottom: var(--tile-card-padding-bottom, $spacing-6);
+	}
+
+	// 存在操作区时启用右侧列
+	&:has(.cardAction) {
+		grid-template-columns: 1fr auto;
+	}
+}
+
+.cardTitle {
+	font-size: var(--tile-card-title-size, $text-xl);
+	font-weight: var(--tile-card-title-weight, $font-semibold);
+	line-height: var(--tile-card-title-leading, $leading-tight);
+	color: $foreground;
+	margin: 0;
+}
+
+.cardDescription {
+	font-size: $text-sm;
+	color: var(--tile-card-description-color, $muted-foreground);
+	line-height: $leading-normal;
+	margin: 0;
+}
+
+.cardAction {
+	grid-column-start: 2;
+	grid-row-start: 1;
+	grid-row-end: span 2;
+	align-self: start;
+	justify-self: end;
+}
+
+.cardContent {
+	padding: var(--tile-card-content-padding, 0 $spacing-6);
+
+	&:first-child {
+		padding-top: var(--tile-card-padding-top, $spacing-6);
+	}
+
+	&:last-child {
+		padding-bottom: var(--tile-card-padding-bottom, $spacing-6);
+	}
+}
+
+.cardFooter {
+	display: flex;
+	align-items: center;
+	gap: $spacing-4;
+	padding: var(--tile-card-footer-padding, 0 $spacing-6 $spacing-6);
+}

@@ -1,0 +1,259 @@
+.shell {
+	display: grid;
+	grid-template-columns: 248px minmax(0, 1fr);
+	min-height: 100vh;
+}
+
+.sidebar {
+	background: var(--cf-sidebar);
+	border-right: 1px solid var(--cf-border);
+	display: flex;
+	flex-direction: column;
+	padding: 16px 12px;
+	position: sticky;
+	top: 0;
+	height: 100vh;
+	overflow-y: auto;
+	gap: 14px;
+}
+
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 8px;
+}
+
+.brandLogo {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: linear-gradient(135deg, var(--cf-orange) 0%, #fb923c 100%);
+	color: #fff;
+	display: grid;
+	place-items: center;
+	font-weight: 800;
+	font-size: 15px;
+	box-shadow: 0 2px 8px rgb(246 130 31 / 28%);
+}
+
+.brandText {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.15;
+	strong {
+		font-size: 15px;
+		font-weight: 700;
+	}
+	small {
+		font-size: 11px;
+		color: var(--cf-muted);
+	}
+}
+
+.zonePicker {
+	background: var(--cf-bg);
+	border: 1px solid var(--cf-border);
+	border-radius: 8px;
+	padding: 7px 10px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	position: relative;
+	select {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		font-weight: 600;
+		font-size: 13px;
+		outline: none;
+		cursor: pointer;
+	}
+}
+
+.navSection {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.navTitle {
+	font-size: 11px;
+	font-weight: 650;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--cf-muted);
+	padding: 6px 10px 4px;
+}
+
+.navLink {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 8px 10px;
+	border-radius: 7px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--cf-muted);
+	transition: background 0.14s ease, color 0.14s ease;
+	&:hover {
+		background: var(--cf-bg);
+		color: var(--cf-text);
+	}
+}
+
+.active {
+	background: var(--cf-accent-soft);
+	color: var(--cf-accent);
+	font-weight: 600;
+	&:hover {
+		background: var(--cf-accent-soft);
+		color: var(--cf-accent);
+	}
+}
+
+.spacer {
+	flex: 1;
+}
+
+.prefs {
+	border-top: 1px solid var(--cf-border);
+	padding-top: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.prefBtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 9px;
+	border-radius: 7px;
+	font-size: 12px;
+	color: var(--cf-muted);
+	&:hover {
+		background: var(--cf-bg);
+		color: var(--cf-text);
+	}
+}
+
+.column {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.topbar {
+	height: 54px;
+	background: var(--cf-surface);
+	border-bottom: 1px solid var(--cf-border);
+	padding: 0 clamp(16px, 3vw, 36px);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	position: sticky;
+	top: 0;
+	z-index: 20;
+}
+
+.breadcrumb {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--cf-muted);
+	strong {
+		color: var(--cf-text);
+		font-weight: 650;
+	}
+}
+
+.topActions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.syncPill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 550;
+	border: 1px solid var(--cf-border);
+	background: var(--cf-bg);
+}
+
+.syncSynced {
+	color: var(--cf-success);
+	background: var(--cf-success-soft);
+	border-color: color-mix(in srgb, var(--cf-success) 30%, transparent);
+}
+
+.syncWarn {
+	color: var(--cf-orange);
+	background: var(--cf-orange-soft);
+	border-color: color-mix(in srgb, var(--cf-orange) 30%, transparent);
+}
+
+.syncFail {
+	color: var(--cf-danger);
+	background: var(--cf-danger-soft);
+	border-color: color-mix(in srgb, var(--cf-danger) 30%, transparent);
+}
+
+.main {
+	padding: 24px clamp(16px, 3vw, 36px) 48px;
+	max-width: 1320px;
+	width: 100%;
+	margin: 0 auto;
+}
+
+.toast {
+	position: fixed;
+	right: 22px;
+	bottom: 22px;
+	z-index: 60;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 14px;
+	border-radius: 10px;
+	background: var(--cf-surface);
+	border: 1px solid var(--cf-border);
+	box-shadow: 0 12px 28px rgb(0 0 0 / 16%);
+	font-size: 13px;
+	max-width: 440px;
+}
+
+.toastErr {
+	border-color: var(--cf-danger);
+	color: var(--cf-danger);
+}
+
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (max-width: 900px) {
+	.shell {
+		grid-template-columns: 1fr;
+	}
+	.sidebar {
+		position: static;
+		height: auto;
+		border-right: 0;
+		border-bottom: 1px solid var(--cf-border);
+	}
+}

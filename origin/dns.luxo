@@ -1,0 +1,450 @@
+// nsd-dns-panel Luxo API Contract (Single Source of Truth)
+// Run `make generate-luxo` after editing this file.
+
+type NodeInfo {
+  id: String
+  name: String
+  transport: String
+  controlAddr: String
+  dnsAddr: String
+  metricsUrl: String
+  syncMode: String
+  defaultPattern: String
+  tsigKeyName: String
+  tsigAlgorithm: String
+  zonesDir: String
+  zonefileTemplate: String
+  hasClientCert: Boolean
+  healthy: Boolean
+  nsdVersion: String
+  verbosity: Int
+  ratelimit: Int
+  zoneCount: Int
+  lastError: String
+  lastCheckedAt: String
+  updatedAt: String
+}
+
+type SaveNodeInput {
+  id: String?
+  name: String
+  transport: String
+  controlAddr: String
+  dnsAddr: String?
+  metricsUrl: String?
+  syncMode: String
+  defaultPattern: String?
+  serverCertPem: String?
+  clientCertPem: String?
+  clientKeyPem: String?
+  tsigKeyName: String?
+  tsigAlgorithm: String?
+  tsigSecret: String?
+  zonesDir: String?
+  zonefileTemplate: String?
+}
+
+type NodeTestResult {
+  ok: Boolean
+  nsdVersion: String
+  verbosity: Int
+  ratelimit: Int
+  serverPid: Int
+  latencyMs: Int
+  message: String
+}
+
+type ControlResult {
+  ok: Boolean
+  output: String
+  error: String
+}
+
+type NodeZoneStatus {
+  nodeId: String
+  nodeName: String
+  zone: String
+  pattern: String
+  state: String
+  role: String
+  servedSerial: Int
+  servedSince: String
+  commitSerial: Int
+  commitSince: String
+  notifiedSerial: Int
+  waitStatus: String
+  transferStatus: String
+  notifyStatus: String
+  catalogRole: String
+  catalogMemberId: String
+}
+
+type TsigKey {
+  name: String
+  secret: String
+  algorithm: String
+}
+
+type ManageTsigInput {
+  nodeId: String
+  action: String
+  name: String
+  secret: String?
+  algorithm: String?
+  zone: String?
+}
+
+type CookieSecretItem {
+  status: String
+  secret: String
+}
+
+type CookieSecretState {
+  source: String
+  secrets: [CookieSecretItem]
+}
+
+type ZoneNodeSync {
+  nodeId: String
+  nodeName: String
+  state: String
+  servedSerial: Int
+  commitSerial: Int
+  synced: Boolean
+  lastError: String
+}
+
+type ZoneSummary {
+  id: String
+  name: String
+  pattern: String
+  paused: Boolean
+  serial: Int
+  recordCount: Int
+  proxiedCount: Int
+  dnssecEnabled: Boolean
+  flattenMode: String
+  syncStatus: String
+  syncedNodes: Int
+  totalNodes: Int
+  nameservers: [String]
+  updatedAt: String
+}
+
+type ZoneDetail {
+  id: String
+  name: String
+  pattern: String
+  paused: Boolean
+  serial: Int
+  primaryNs: String
+  adminEmail: String
+  soaRefresh: Int
+  soaRetry: Int
+  soaExpire: Int
+  soaMinimum: Int
+  defaultTtl: Int
+  flattenMode: String
+  proxyIpv4Pool: [String]
+  proxyIpv6Pool: [String]
+  proxyCnameTarget: String
+  catalogEnabled: Boolean
+  catalogGroup: String
+  dnssecEnabled: Boolean
+  nameservers: [String]
+  recordCount: Int
+  proxiedCount: Int
+  syncStatus: String
+  nodeStatuses: [ZoneNodeSync]
+  updatedAt: String
+}
+
+type CreateZoneInput {
+  name: String
+  pattern: String?
+  primaryNs: String?
+  adminEmail: String?
+  nameservers: [String]?
+  proxyIpv4Pool: [String]?
+  proxyIpv6Pool: [String]?
+  flattenMode: String?
+  bindContent: String?
+}
+
+type UpdateZoneSettingsInput {
+  id: String
+  pattern: String?
+  paused: Boolean?
+  primaryNs: String?
+  adminEmail: String?
+  soaRefresh: Int?
+  soaRetry: Int?
+  soaExpire: Int?
+  soaMinimum: Int?
+  defaultTtl: Int?
+  flattenMode: String?
+  proxyIpv4Pool: [String]?
+  proxyIpv6Pool: [String]?
+  proxyCnameTarget: String?
+  catalogEnabled: Boolean?
+  catalogGroup: String?
+  nameservers: [String]?
+}
+
+type SyncReport {
+  zoneId: String
+  zoneName: String
+  serial: Int
+  syncStatus: String
+  nodeStatuses: [ZoneNodeSync]
+  message: String
+}
+
+type DnsRecord {
+  id: String
+  zoneId: String
+  name: String
+  fqdn: String
+  recordType: String
+  content: String
+  ttl: Int
+  proxied: Boolean
+  proxiable: Boolean
+  priority: Int?
+  dataJson: String
+  comment: String
+  tags: [String]
+  disabled: Boolean
+  flattenedIps: [String]
+  effectiveTarget: String
+  updatedAt: String
+}
+
+type ListRecordsInput {
+  zoneId: String
+  search: String?
+  recordType: String?
+  proxiedFilter: String?
+  tag: String?
+  page: Int?
+  pageSize: Int?
+}
+
+type RecordListResult {
+  items: [DnsRecord]
+  total: Int
+  page: Int
+  pageSize: Int
+}
+
+type SaveRecordInput {
+  zoneId: String
+  name: String
+  recordType: String
+  content: String
+  ttl: Int
+  proxied: Boolean
+  priority: Int?
+  dataJson: String?
+  comment: String?
+  tags: [String]?
+  disabled: Boolean?
+}
+
+type BatchRecordsInput {
+  zoneId: String
+  action: String
+  recordIds: [String]
+  ttl: Int?
+  proxied: Boolean?
+}
+
+type BatchResult {
+  affected: Int
+  serial: Int
+  syncStatus: String
+}
+
+type BindImportItem {
+  name: String
+  recordType: String
+  content: String
+  ttl: Int
+  status: String
+  reason: String
+}
+
+type BindImportPreview {
+  totalParsed: Int
+  toAdd: Int
+  toSkip: Int
+  warnings: [String]
+  items: [BindImportItem]
+}
+
+type BindImportResult {
+  imported: Int
+  skipped: Int
+  serial: Int
+  syncStatus: String
+}
+
+type LookupAnswer {
+  name: String
+  recordType: String
+  ttl: Int
+  value: String
+}
+
+type LookupResult {
+  nodeId: String
+  nodeName: String
+  serverAddr: String
+  rcode: String
+  authoritative: Boolean
+  rttMs: Int
+  answers: [LookupAnswer]
+  matched: Boolean
+  error: String
+}
+
+type DnssecStatus {
+  zoneId: String
+  enabled: Boolean
+  status: String
+  algorithm: String
+  algorithmCode: Int
+  keyTag: Int
+  digestType: Int
+  digestAlgorithm: String
+  digest: String
+  dsRecord: String
+  publicKey: String
+  kskCreatedAt: String
+  zskCreatedAt: String
+  signatureValidUntil: String
+}
+
+type ZoneRevision {
+  id: String
+  zoneId: String
+  oldSerial: Int
+  newSerial: Int
+  summary: String
+  actor: String
+  addedLines: [String]
+  deletedLines: [String]
+  createdAt: String
+}
+
+type AuditLogEntry {
+  id: String
+  action: String
+  resourceType: String
+  resourceId: String
+  actor: String
+  summary: String
+  detailJson: String
+  createdAt: String
+}
+
+type AnalyticsPoint {
+  timestamp: String
+  queries: Int
+  qps: Float
+  nxdomain: Int
+  servfail: Int
+  udp: Int
+  tcp: Int
+  tls: Int
+}
+
+type AnalyticsBucket {
+  label: String
+  count: Int
+}
+
+type AnalyticsReport {
+  zoneName: String
+  rangeLabel: String
+  totalQueries: Int
+  avgQps: Float
+  nxdomainRate: Float
+  servfailRate: Float
+  udpQueries: Int
+  tcpQueries: Int
+  tlsQueries: Int
+  ipv4Queries: Int
+  ipv6Queries: Int
+  series: [AnalyticsPoint]
+  qtypes: [AnalyticsBucket]
+  rcodes: [AnalyticsBucket]
+}
+
+type SyncUpdate {
+  zoneId: String
+  zoneName: String
+  serial: Int
+  syncStatus: String
+  syncedNodes: Int
+  totalNodes: Int
+  message: String
+  timestamp: String
+}
+
+type SystemInfo {
+  version: String
+  syncDriver: String
+  primaryListenAddr: String
+  catalogZone: String
+  nodeCount: Int
+  zoneCount: Int
+  recordCount: Int
+}
+
+// --- System & Cluster Nodes ---
+api getSystemInfo(): SystemInfo @native
+api listNodes(): [NodeInfo] @native
+api saveNode(input: SaveNodeInput): NodeInfo @native
+api deleteNode(id: String): Boolean @native
+api testNode(id: String): NodeTestResult @native
+api nodeControl(nodeId: String, command: String, args: [String]): ControlResult @native
+api listNodeZoneStatuses(nodeId: String, zone: String?): [NodeZoneStatus] @native
+api listTsigKeys(nodeId: String): [TsigKey] @native
+api manageTsig(input: ManageTsigInput): ControlResult @native
+api listCookieSecrets(nodeId: String): CookieSecretState @native
+api manageCookie(nodeId: String, action: String, secret: String?): ControlResult @native
+
+// --- Zones ---
+api listZones(search: String?): [ZoneSummary] @native
+api getZone(id: String): ZoneDetail @native
+api createZone(input: CreateZoneInput): ZoneDetail @native
+api updateZoneSettings(input: UpdateZoneSettingsInput): ZoneDetail @native
+api deleteZone(id: String): Boolean @native
+api syncZone(id: String, force: Boolean?): SyncReport @native
+
+// --- DNS Records ---
+api listRecords(input: ListRecordsInput): RecordListResult @native
+api createRecord(input: SaveRecordInput): DnsRecord @native
+api updateRecord(id: String, input: SaveRecordInput): DnsRecord @native
+api deleteRecord(zoneId: String, id: String): Boolean @native
+api batchRecords(input: BatchRecordsInput): BatchResult @native
+api previewBindImport(zoneId: String, content: String): BindImportPreview @native
+api applyBindImport(zoneId: String, content: String, overwrite: Boolean?): BindImportResult @native
+api exportBindZone(zoneId: String): String @native
+api lookupRecord(zoneId: String, fqdn: String, recordType: String, nodeId: String?): [LookupResult] @native
+
+// --- DNSSEC ---
+api getDnssec(zoneId: String): DnssecStatus @native
+api enableDnssec(zoneId: String): DnssecStatus @native
+api disableDnssec(zoneId: String): DnssecStatus @native
+api rolloverDnssec(zoneId: String): DnssecStatus @native
+
+// --- Revisions, Audit & Analytics ---
+api listRevisions(zoneId: String, limit: Int?): [ZoneRevision] @native
+api rollbackRevision(zoneId: String, revisionId: String): ZoneDetail @native
+api listAuditLogs(zoneId: String?, limit: Int?): [AuditLogEntry] @native
+api getAnalytics(zoneId: String?, range: String?): AnalyticsReport @native
+
+// --- Real-time WebSocket Subscription ---
+api watchSyncStatus(zoneId: String?): SyncUpdate @stream @native

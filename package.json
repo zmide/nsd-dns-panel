@@ -1,0 +1,23 @@
+{
+  "name": "nsd-dns-panel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:web": "pnpm --dir web dev",
+    "build:web": "pnpm --dir web build",
+    "type:check": "pnpm --dir web type:check",
+    "lint": "pnpm --dir web lint",
+    "fmt": "oxfmt web --ignore-path .gitignore",
+    "fmt:check": "oxfmt --check web --ignore-path .gitignore",
+    "test:web": "pnpm --dir web test",
+    "luxo:gen": "node web/scripts/gen-luxo.mjs"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

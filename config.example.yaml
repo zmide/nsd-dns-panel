@@ -1,0 +1,64 @@
+# Canonical nsd-dns-panel configuration (adapted to JSON via adapters.yaml).
+# Validate without side effects:
+#   nsd-dns validate-config --config ./config.example.yaml
+# Start the server:
+#   nsd-dns serve --config ./config.example.yaml
+
+logging:
+  level: info     # debug, info, warn, error
+  format: text    # text or json
+
+apps:
+  management:
+    listen: "127.0.0.1:8092"
+    work_dir: "./data"
+    ui:
+      enabled: true
+
+    # 默认仅允许本机回环访问。对外网监听时请启用 basic / token / header 鉴权模块。
+    auth:
+      driver: noop
+    # auth:
+    #   driver: basic
+    #   username: admin
+    #   password: "{env.NSD_DNS_PASSWORD}"
+    # auth:
+    #   driver: token
+    #   tokens:
+    #     - subject: automation
+    #       token: "{env.NSD_DNS_API_TOKEN}"
+
+    state:
+      driver: sqlite   # sqlite, memory
+      path: "./data/nsd-dns.db"
+
+    secrets:
+      driver: file     # file, env, ephemeral
+      path: "./data/secret.key"
+
+    # Hidden Primary (AXFR/IXFR + NOTIFY + TSIG + Catalog Zone v2) 默认驱动
+    sync:
+      driver: primary
+      listen: "127.0.0.1:5354"
+      catalog_zone: ""
+      catalog_group_default: "secondary"
+
+    # 可选：单机/共享盘原子写 Zonefile 驱动
+    # sync:
+    #   driver: zonefile
+    #   zones_dir: "/etc/nsd/zones"
+    #   zonefile_template: "%s.zone"
+
+    # 可选：上游解析器（用于 CNAME Flattening 扁平化）
+    flattening:
+      resolvers:
+        - "1.1.1.1:53"
+        - "8.8.8.8:53"
+      interval_seconds: 60
+
+    hooks:
+      - driver: audit
+      # - driver: webhook
+      #   url: "https://hooks.example.org/nsd-dns"
+      #   secret: "{env.WEBHOOK_SECRET}"
+      #   events: ["zone.created", "record.changed", "zone.published"]

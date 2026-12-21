@@ -1,0 +1,149 @@
+@use './tokens';
+@use '@tile-ui/theme-kumo/theme.scss';
+
+:root {
+	--cf-orange: #f6821f;
+	--cf-orange-hover: #e5710e;
+	--cf-orange-soft: #fff4eb;
+	--cf-grey-cloud: #6b7280;
+	--cf-accent: #0051c3;
+	--cf-accent-soft: #eaf2ff;
+	--cf-text: #111827;
+	--cf-muted: #5c6578;
+	--cf-border: #e1e5ed;
+	--cf-bg: #f6f7f9;
+	--cf-surface: #ffffff;
+	--cf-sidebar: #ffffff;
+	--cf-row-hover: #f9fafc;
+	--cf-success: #0e8345;
+	--cf-success-soft: #eaf8f0;
+	--cf-danger: #c62828;
+	--cf-danger-soft: #fdecec;
+	--cf-warning-soft: #fff7e6;
+	--cf-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+	--cf-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace;
+
+	--tile-font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, 'PingFang SC', sans-serif;
+	--tile-font-mono: var(--cf-mono);
+	--tile-brand: var(--cf-accent);
+	--tile-focus: var(--cf-accent);
+	--tile-line: var(--cf-border);
+	--tile-control-background: var(--cf-surface);
+	--tile-text-default: var(--cf-text);
+	--tile-text-subtle: var(--cf-muted);
+	--tile-button-radius: 7px;
+	--tile-button-height: 34px;
+	--tile-button-padding-inline: 14px;
+	--tile-button-font-size: 13px;
+	--tile-button-sm-height: 29px;
+	--tile-button-sm-radius: 6px;
+	--tile-button-sm-font-size: 12px;
+	--tile-input-height: 34px;
+	--tile-input-radius: 7px;
+	--tile-input-font-size: 13px;
+}
+
+:root[data-theme='dark'] {
+	--cf-orange: #ff9436;
+	--cf-orange-hover: #ffa654;
+	--cf-orange-soft: rgb(246 130 31 / 16%);
+	--cf-grey-cloud: #9ca3af;
+	--cf-accent: #5fa2ff;
+	--cf-accent-soft: rgb(95 162 255 / 16%);
+	--cf-text: #f1f3f8;
+	--cf-muted: #98a2b6;
+	--cf-border: #2a2f3a;
+	--cf-bg: #111318;
+	--cf-surface: #181b22;
+	--cf-sidebar: #14171d;
+	--cf-row-hover: #1e222b;
+	--cf-success: #4ade80;
+	--cf-success-soft: rgb(74 222 128 / 14%);
+	--cf-danger: #f87171;
+	--cf-danger-soft: rgb(248 113 113 / 14%);
+	--cf-warning-soft: rgb(246 130 31 / 16%);
+	--cf-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+pre {
+	margin: 0;
+}
+
+body {
+	background: var(--cf-bg);
+	color: var(--cf-text);
+	font: 14px/1.5 var(--tile-font-sans);
+	-webkit-font-smoothing: antialiased;
+	font-variant-numeric: tabular-nums;
+}
+
+h1 {
+	font-size: 24px;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+}
+
+h2 {
+	font-size: 16px;
+	font-weight: 620;
+	letter-spacing: -0.015em;
+}
+
+h3 {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+code,
+pre,
+kbd {
+	font-family: var(--cf-mono);
+}
+
+button,
+input,
+select,
+textarea {
+	color: inherit;
+	font: inherit;
+}
+
+button {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+}
+
+button:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
+}
+
+svg {
+	flex: none;
+	vertical-align: middle;
+}
+
+:focus-visible {
+	outline: 2px solid var(--cf-accent);
+	outline-offset: 2px;
+}

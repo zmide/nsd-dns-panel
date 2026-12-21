@@ -1,0 +1,10 @@
+root = "."
+tmp_dir = ".tools/tmp"
+
+[build]
+cmd = "go build -o .tools/tmp/nsd-dns ./cmd/nsd-dns"
+bin = ".tools/tmp/nsd-dns"
+args_bin = ["serve", "--config", "config.example.yaml"]
+include_ext = ["go", "yaml", "luxo"]
+exclude_dir = ["web", "dist", "data", ".tools", "node_modules"]
+delay = 500

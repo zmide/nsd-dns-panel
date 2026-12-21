@@ -1,0 +1,1253 @@
+{
+  "version": 2,
+  "models": {},
+  "types": {
+    "AnalyticsBucket": {
+      "next_id": 3,
+      "fields": {
+        "label": 1,
+        "count": 2
+      },
+      "field_types": {
+        "count": "Int",
+        "label": "String"
+      }
+    },
+    "AnalyticsPoint": {
+      "next_id": 9,
+      "fields": {
+        "timestamp": 1,
+        "queries": 2,
+        "qps": 3,
+        "nxdomain": 4,
+        "servfail": 5,
+        "udp": 6,
+        "tcp": 7,
+        "tls": 8
+      },
+      "field_types": {
+        "nxdomain": "Int",
+        "qps": "Float",
+        "queries": "Int",
+        "servfail": "Int",
+        "tcp": "Int",
+        "timestamp": "String",
+        "tls": "Int",
+        "udp": "Int"
+      }
+    },
+    "AnalyticsReport": {
+      "next_id": 15,
+      "fields": {
+        "zoneName": 1,
+        "rangeLabel": 2,
+        "totalQueries": 3,
+        "avgQps": 4,
+        "nxdomainRate": 5,
+        "servfailRate": 6,
+        "udpQueries": 7,
+        "tcpQueries": 8,
+        "tlsQueries": 9,
+        "ipv4Queries": 10,
+        "ipv6Queries": 11,
+        "series": 12,
+        "qtypes": 13,
+        "rcodes": 14
+      },
+      "field_types": {
+        "avgQps": "Float",
+        "ipv4Queries": "Int",
+        "ipv6Queries": "Int",
+        "nxdomainRate": "Float",
+        "qtypes": "[AnalyticsBucket]",
+        "rangeLabel": "String",
+        "rcodes": "[AnalyticsBucket]",
+        "series": "[AnalyticsPoint]",
+        "servfailRate": "Float",
+        "tcpQueries": "Int",
+        "tlsQueries": "Int",
+        "totalQueries": "Int",
+        "udpQueries": "Int",
+        "zoneName": "String"
+      }
+    },
+    "AuditLogEntry": {
+      "next_id": 9,
+      "fields": {
+        "id": 1,
+        "action": 2,
+        "resourceType": 3,
+        "resourceId": 4,
+        "actor": 5,
+        "summary": 6,
+        "detailJson": 7,
+        "createdAt": 8
+      },
+      "field_types": {
+        "action": "String",
+        "actor": "String",
+        "createdAt": "String",
+        "detailJson": "String",
+        "id": "String",
+        "resourceId": "String",
+        "resourceType": "String",
+        "summary": "String"
+      }
+    },
+    "BatchRecordsInput": {
+      "next_id": 6,
+      "fields": {
+        "zoneId": 1,
+        "action": 2,
+        "recordIds": 3,
+        "ttl": 4,
+        "proxied": 5
+      },
+      "field_types": {
+        "action": "String",
+        "proxied": "Boolean?",
+        "recordIds": "[String]",
+        "ttl": "Int?",
+        "zoneId": "String"
+      }
+    },
+    "BatchResult": {
+      "next_id": 4,
+      "fields": {
+        "affected": 1,
+        "serial": 2,
+        "syncStatus": 3
+      },
+      "field_types": {
+        "affected": "Int",
+        "serial": "Int",
+        "syncStatus": "String"
+      }
+    },
+    "BindImportItem": {
+      "next_id": 7,
+      "fields": {
+        "name": 1,
+        "recordType": 2,
+        "content": 3,
+        "ttl": 4,
+        "status": 5,
+        "reason": 6
+      },
+      "field_types": {
+        "content": "String",
+        "name": "String",
+        "reason": "String",
+        "recordType": "String",
+        "status": "String",
+        "ttl": "Int"
+      }
+    },
+    "BindImportPreview": {
+      "next_id": 6,
+      "fields": {
+        "totalParsed": 1,
+        "toAdd": 2,
+        "toSkip": 3,
+        "warnings": 4,
+        "items": 5
+      },
+      "field_types": {
+        "items": "[BindImportItem]",
+        "toAdd": "Int",
+        "toSkip": "Int",
+        "totalParsed": "Int",
+        "warnings": "[String]"
+      }
+    },
+    "BindImportResult": {
+      "next_id": 5,
+      "fields": {
+        "imported": 1,
+        "skipped": 2,
+        "serial": 3,
+        "syncStatus": 4
+      },
+      "field_types": {
+        "imported": "Int",
+        "serial": "Int",
+        "skipped": "Int",
+        "syncStatus": "String"
+      }
+    },
+    "ControlResult": {
+      "next_id": 4,
+      "fields": {
+        "ok": 1,
+        "output": 2,
+        "error": 3
+      },
+      "field_types": {
+        "error": "String",
+        "ok": "Boolean",
+        "output": "String"
+      }
+    },
+    "CookieSecretItem": {
+      "next_id": 3,
+      "fields": {
+        "status": 1,
+        "secret": 2
+      },
+      "field_types": {
+        "secret": "String",
+        "status": "String"
+      }
+    },
+    "CookieSecretState": {
+      "next_id": 3,
+      "fields": {
+        "source": 1,
+        "secrets": 2
+      },
+      "field_types": {
+        "secrets": "[CookieSecretItem]",
+        "source": "String"
+      }
+    },
+    "CreateZoneInput": {
+      "next_id": 10,
+      "fields": {
+        "name": 1,
+        "pattern": 2,
+        "primaryNs": 3,
+        "adminEmail": 4,
+        "nameservers": 5,
+        "proxyIpv4Pool": 6,
+        "proxyIpv6Pool": 7,
+        "flattenMode": 8,
+        "bindContent": 9
+      },
+      "field_types": {
+        "adminEmail": "String?",
+        "bindContent": "String?",
+        "flattenMode": "String?",
+        "name": "String",
+        "nameservers": "[String]?",
+        "pattern": "String?",
+        "primaryNs": "String?",
+        "proxyIpv4Pool": "[String]?",
+        "proxyIpv6Pool": "[String]?"
+      }
+    },
+    "DnsRecord": {
+      "next_id": 18,
+      "fields": {
+        "id": 1,
+        "zoneId": 2,
+        "name": 3,
+        "fqdn": 4,
+        "recordType": 5,
+        "content": 6,
+        "ttl": 7,
+        "proxied": 8,
+        "proxiable": 9,
+        "priority": 10,
+        "dataJson": 11,
+        "comment": 12,
+        "tags": 13,
+        "disabled": 14,
+        "flattenedIps": 15,
+        "effectiveTarget": 16,
+        "updatedAt": 17
+      },
+      "field_types": {
+        "comment": "String",
+        "content": "String",
+        "dataJson": "String",
+        "disabled": "Boolean",
+        "effectiveTarget": "String",
+        "flattenedIps": "[String]",
+        "fqdn": "String",
+        "id": "String",
+        "name": "String",
+        "priority": "Int?",
+        "proxiable": "Boolean",
+        "proxied": "Boolean",
+        "recordType": "String",
+        "tags": "[String]",
+        "ttl": "Int",
+        "updatedAt": "String",
+        "zoneId": "String"
+      }
+    },
+    "DnssecStatus": {
+      "next_id": 15,
+      "fields": {
+        "zoneId": 1,
+        "enabled": 2,
+        "status": 3,
+        "algorithm": 4,
+        "algorithmCode": 5,
+        "keyTag": 6,
+        "digestType": 7,
+        "digestAlgorithm": 8,
+        "digest": 9,
+        "dsRecord": 10,
+        "publicKey": 11,
+        "kskCreatedAt": 12,
+        "zskCreatedAt": 13,
+        "signatureValidUntil": 14
+      },
+      "field_types": {
+        "algorithm": "String",
+        "algorithmCode": "Int",
+        "digest": "String",
+        "digestAlgorithm": "String",
+        "digestType": "Int",
+        "dsRecord": "String",
+        "enabled": "Boolean",
+        "keyTag": "Int",
+        "kskCreatedAt": "String",
+        "publicKey": "String",
+        "signatureValidUntil": "String",
+        "status": "String",
+        "zoneId": "String",
+        "zskCreatedAt": "String"
+      }
+    },
+    "ListRecordsInput": {
+      "next_id": 8,
+      "fields": {
+        "zoneId": 1,
+        "search": 2,
+        "recordType": 3,
+        "proxiedFilter": 4,
+        "tag": 5,
+        "page": 6,
+        "pageSize": 7
+      },
+      "field_types": {
+        "page": "Int?",
+        "pageSize": "Int?",
+        "proxiedFilter": "String?",
+        "recordType": "String?",
+        "search": "String?",
+        "tag": "String?",
+        "zoneId": "String"
+      }
+    },
+    "LookupAnswer": {
+      "next_id": 5,
+      "fields": {
+        "name": 1,
+        "recordType": 2,
+        "ttl": 3,
+        "value": 4
+      },
+      "field_types": {
+        "name": "String",
+        "recordType": "String",
+        "ttl": "Int",
+        "value": "String"
+      }
+    },
+    "LookupResult": {
+      "next_id": 10,
+      "fields": {
+        "nodeId": 1,
+        "nodeName": 2,
+        "serverAddr": 3,
+        "rcode": 4,
+        "authoritative": 5,
+        "rttMs": 6,
+        "answers": 7,
+        "matched": 8,
+        "error": 9
+      },
+      "field_types": {
+        "answers": "[LookupAnswer]",
+        "authoritative": "Boolean",
+        "error": "String",
+        "matched": "Boolean",
+        "nodeId": "String",
+        "nodeName": "String",
+        "rcode": "String",
+        "rttMs": "Int",
+        "serverAddr": "String"
+      }
+    },
+    "ManageTsigInput": {
+      "next_id": 7,
+      "fields": {
+        "nodeId": 1,
+        "action": 2,
+        "name": 3,
+        "secret": 4,
+        "algorithm": 5,
+        "zone": 6
+      },
+      "field_types": {
+        "action": "String",
+        "algorithm": "String?",
+        "name": "String",
+        "nodeId": "String",
+        "secret": "String?",
+        "zone": "String?"
+      }
+    },
+    "NodeInfo": {
+      "next_id": 22,
+      "fields": {
+        "id": 1,
+        "name": 2,
+        "transport": 3,
+        "controlAddr": 4,
+        "dnsAddr": 5,
+        "metricsUrl": 6,
+        "syncMode": 7,
+        "defaultPattern": 8,
+        "tsigKeyName": 9,
+        "tsigAlgorithm": 10,
+        "zonesDir": 11,
+        "zonefileTemplate": 12,
+        "hasClientCert": 13,
+        "healthy": 14,
+        "nsdVersion": 15,
+        "verbosity": 16,
+        "ratelimit": 17,
+        "zoneCount": 18,
+        "lastError": 19,
+        "lastCheckedAt": 20,
+        "updatedAt": 21
+      },
+      "field_types": {
+        "controlAddr": "String",
+        "defaultPattern": "String",
+        "dnsAddr": "String",
+        "hasClientCert": "Boolean",
+        "healthy": "Boolean",
+        "id": "String",
+        "lastCheckedAt": "String",
+        "lastError": "String",
+        "metricsUrl": "String",
+        "name": "String",
+        "nsdVersion": "String",
+        "ratelimit": "Int",
+        "syncMode": "String",
+        "transport": "String",
+        "tsigAlgorithm": "String",
+        "tsigKeyName": "String",
+        "updatedAt": "String",
+        "verbosity": "Int",
+        "zoneCount": "Int",
+        "zonefileTemplate": "String",
+        "zonesDir": "String"
+      }
+    },
+    "NodeTestResult": {
+      "next_id": 8,
+      "fields": {
+        "ok": 1,
+        "nsdVersion": 2,
+        "verbosity": 3,
+        "ratelimit": 4,
+        "serverPid": 5,
+        "latencyMs": 6,
+        "message": 7
+      },
+      "field_types": {
+        "latencyMs": "Int",
+        "message": "String",
+        "nsdVersion": "String",
+        "ok": "Boolean",
+        "ratelimit": "Int",
+        "serverPid": "Int",
+        "verbosity": "Int"
+      }
+    },
+    "NodeZoneStatus": {
+      "next_id": 17,
+      "fields": {
+        "nodeId": 1,
+        "nodeName": 2,
+        "zone": 3,
+        "pattern": 4,
+        "state": 5,
+        "role": 6,
+        "servedSerial": 7,
+        "servedSince": 8,
+        "commitSerial": 9,
+        "commitSince": 10,
+        "notifiedSerial": 11,
+        "waitStatus": 12,
+        "transferStatus": 13,
+        "notifyStatus": 14,
+        "catalogRole": 15,
+        "catalogMemberId": 16
+      },
+      "field_types": {
+        "catalogMemberId": "String",
+        "catalogRole": "String",
+        "commitSerial": "Int",
+        "commitSince": "String",
+        "nodeId": "String",
+        "nodeName": "String",
+        "notifiedSerial": "Int",
+        "notifyStatus": "String",
+        "pattern": "String",
+        "role": "String",
+        "servedSerial": "Int",
+        "servedSince": "String",
+        "state": "String",
+        "transferStatus": "String",
+        "waitStatus": "String",
+        "zone": "String"
+      }
+    },
+    "RecordListResult": {
+      "next_id": 5,
+      "fields": {
+        "items": 1,
+        "total": 2,
+        "page": 3,
+        "pageSize": 4
+      },
+      "field_types": {
+        "items": "[DnsRecord]",
+        "page": "Int",
+        "pageSize": "Int",
+        "total": "Int"
+      }
+    },
+    "SaveNodeInput": {
+      "next_id": 17,
+      "fields": {
+        "id": 1,
+        "name": 2,
+        "transport": 3,
+        "controlAddr": 4,
+        "dnsAddr": 5,
+        "metricsUrl": 6,
+        "syncMode": 7,
+        "defaultPattern": 8,
+        "serverCertPem": 9,
+        "clientCertPem": 10,
+        "clientKeyPem": 11,
+        "tsigKeyName": 12,
+        "tsigAlgorithm": 13,
+        "tsigSecret": 14,
+        "zonesDir": 15,
+        "zonefileTemplate": 16
+      },
+      "field_types": {
+        "clientCertPem": "String?",
+        "clientKeyPem": "String?",
+        "controlAddr": "String",
+        "defaultPattern": "String?",
+        "dnsAddr": "String?",
+        "id": "String?",
+        "metricsUrl": "String?",
+        "name": "String",
+        "serverCertPem": "String?",
+        "syncMode": "String",
+        "transport": "String",
+        "tsigAlgorithm": "String?",
+        "tsigKeyName": "String?",
+        "tsigSecret": "String?",
+        "zonefileTemplate": "String?",
+        "zonesDir": "String?"
+      }
+    },
+    "SaveRecordInput": {
+      "next_id": 12,
+      "fields": {
+        "zoneId": 1,
+        "name": 2,
+        "recordType": 3,
+        "content": 4,
+        "ttl": 5,
+        "proxied": 6,
+        "priority": 7,
+        "dataJson": 8,
+        "comment": 9,
+        "tags": 10,
+        "disabled": 11
+      },
+      "field_types": {
+        "comment": "String?",
+        "content": "String",
+        "dataJson": "String?",
+        "disabled": "Boolean?",
+        "name": "String",
+        "priority": "Int?",
+        "proxied": "Boolean",
+        "recordType": "String",
+        "tags": "[String]?",
+        "ttl": "Int",
+        "zoneId": "String"
+      }
+    },
+    "SyncReport": {
+      "next_id": 7,
+      "fields": {
+        "zoneId": 1,
+        "zoneName": 2,
+        "serial": 3,
+        "syncStatus": 4,
+        "nodeStatuses": 5,
+        "message": 6
+      },
+      "field_types": {
+        "message": "String",
+        "nodeStatuses": "[ZoneNodeSync]",
+        "serial": "Int",
+        "syncStatus": "String",
+        "zoneId": "String",
+        "zoneName": "String"
+      }
+    },
+    "SyncUpdate": {
+      "next_id": 9,
+      "fields": {
+        "zoneId": 1,
+        "zoneName": 2,
+        "serial": 3,
+        "syncStatus": 4,
+        "syncedNodes": 5,
+        "totalNodes": 6,
+        "message": 7,
+        "timestamp": 8
+      },
+      "field_types": {
+        "message": "String",
+        "serial": "Int",
+        "syncStatus": "String",
+        "syncedNodes": "Int",
+        "timestamp": "String",
+        "totalNodes": "Int",
+        "zoneId": "String",
+        "zoneName": "String"
+      }
+    },
+    "SystemInfo": {
+      "next_id": 8,
+      "fields": {
+        "version": 1,
+        "syncDriver": 2,
+        "primaryListenAddr": 3,
+        "catalogZone": 4,
+        "nodeCount": 5,
+        "zoneCount": 6,
+        "recordCount": 7
+      },
+      "field_types": {
+        "catalogZone": "String",
+        "nodeCount": "Int",
+        "primaryListenAddr": "String",
+        "recordCount": "Int",
+        "syncDriver": "String",
+        "version": "String",
+        "zoneCount": "Int"
+      }
+    },
+    "TsigKey": {
+      "next_id": 4,
+      "fields": {
+        "name": 1,
+        "secret": 2,
+        "algorithm": 3
+      },
+      "field_types": {
+        "algorithm": "String",
+        "name": "String",
+        "secret": "String"
+      }
+    },
+    "UpdateZoneSettingsInput": {
+      "next_id": 18,
+      "fields": {
+        "id": 1,
+        "pattern": 2,
+        "paused": 3,
+        "primaryNs": 4,
+        "adminEmail": 5,
+        "soaRefresh": 6,
+        "soaRetry": 7,
+        "soaExpire": 8,
+        "soaMinimum": 9,
+        "defaultTtl": 10,
+        "flattenMode": 11,
+        "proxyIpv4Pool": 12,
+        "proxyIpv6Pool": 13,
+        "proxyCnameTarget": 14,
+        "catalogEnabled": 15,
+        "catalogGroup": 16,
+        "nameservers": 17
+      },
+      "field_types": {
+        "adminEmail": "String?",
+        "catalogEnabled": "Boolean?",
+        "catalogGroup": "String?",
+        "defaultTtl": "Int?",
+        "flattenMode": "String?",
+        "id": "String",
+        "nameservers": "[String]?",
+        "pattern": "String?",
+        "paused": "Boolean?",
+        "primaryNs": "String?",
+        "proxyCnameTarget": "String?",
+        "proxyIpv4Pool": "[String]?",
+        "proxyIpv6Pool": "[String]?",
+        "soaExpire": "Int?",
+        "soaMinimum": "Int?",
+        "soaRefresh": "Int?",
+        "soaRetry": "Int?"
+      }
+    },
+    "ZoneDetail": {
+      "next_id": 26,
+      "fields": {
+        "id": 1,
+        "name": 2,
+        "pattern": 3,
+        "paused": 4,
+        "serial": 5,
+        "primaryNs": 6,
+        "adminEmail": 7,
+        "soaRefresh": 8,
+        "soaRetry": 9,
+        "soaExpire": 10,
+        "soaMinimum": 11,
+        "defaultTtl": 12,
+        "flattenMode": 13,
+        "proxyIpv4Pool": 14,
+        "proxyIpv6Pool": 15,
+        "proxyCnameTarget": 16,
+        "catalogEnabled": 17,
+        "catalogGroup": 18,
+        "dnssecEnabled": 19,
+        "nameservers": 20,
+        "recordCount": 21,
+        "proxiedCount": 22,
+        "syncStatus": 23,
+        "nodeStatuses": 24,
+        "updatedAt": 25
+      },
+      "field_types": {
+        "adminEmail": "String",
+        "catalogEnabled": "Boolean",
+        "catalogGroup": "String",
+        "defaultTtl": "Int",
+        "dnssecEnabled": "Boolean",
+        "flattenMode": "String",
+        "id": "String",
+        "name": "String",
+        "nameservers": "[String]",
+        "nodeStatuses": "[ZoneNodeSync]",
+        "pattern": "String",
+        "paused": "Boolean",
+        "primaryNs": "String",
+        "proxiedCount": "Int",
+        "proxyCnameTarget": "String",
+        "proxyIpv4Pool": "[String]",
+        "proxyIpv6Pool": "[String]",
+        "recordCount": "Int",
+        "serial": "Int",
+        "soaExpire": "Int",
+        "soaMinimum": "Int",
+        "soaRefresh": "Int",
+        "soaRetry": "Int",
+        "syncStatus": "String",
+        "updatedAt": "String"
+      }
+    },
+    "ZoneNodeSync": {
+      "next_id": 8,
+      "fields": {
+        "nodeId": 1,
+        "nodeName": 2,
+        "state": 3,
+        "servedSerial": 4,
+        "commitSerial": 5,
+        "synced": 6,
+        "lastError": 7
+      },
+      "field_types": {
+        "commitSerial": "Int",
+        "lastError": "String",
+        "nodeId": "String",
+        "nodeName": "String",
+        "servedSerial": "Int",
+        "state": "String",
+        "synced": "Boolean"
+      }
+    },
+    "ZoneRevision": {
+      "next_id": 10,
+      "fields": {
+        "id": 1,
+        "zoneId": 2,
+        "oldSerial": 3,
+        "newSerial": 4,
+        "summary": 5,
+        "actor": 6,
+        "addedLines": 7,
+        "deletedLines": 8,
+        "createdAt": 9
+      },
+      "field_types": {
+        "actor": "String",
+        "addedLines": "[String]",
+        "createdAt": "String",
+        "deletedLines": "[String]",
+        "id": "String",
+        "newSerial": "Int",
+        "oldSerial": "Int",
+        "summary": "String",
+        "zoneId": "String"
+      }
+    },
+    "ZoneSummary": {
+      "next_id": 15,
+      "fields": {
+        "id": 1,
+        "name": 2,
+        "pattern": 3,
+        "paused": 4,
+        "serial": 5,
+        "recordCount": 6,
+        "proxiedCount": 7,
+        "dnssecEnabled": 8,
+        "flattenMode": 9,
+        "syncStatus": 10,
+        "syncedNodes": 11,
+        "totalNodes": 12,
+        "nameservers": 13,
+        "updatedAt": 14
+      },
+      "field_types": {
+        "dnssecEnabled": "Boolean",
+        "flattenMode": "String",
+        "id": "String",
+        "name": "String",
+        "nameservers": "[String]",
+        "pattern": "String",
+        "paused": "Boolean",
+        "proxiedCount": "Int",
+        "recordCount": "Int",
+        "serial": "Int",
+        "syncStatus": "String",
+        "syncedNodes": "Int",
+        "totalNodes": "Int",
+        "updatedAt": "String"
+      }
+    }
+  },
+  "apis": {
+    "applyBindImport": {
+      "id": 24,
+      "params": {
+        "content": 2,
+        "overwrite": 3,
+        "zoneId": 1
+      },
+      "param_types": {
+        "content": "String",
+        "overwrite": "Boolean?",
+        "zoneId": "String"
+      },
+      "return_type": "BindImportResult",
+      "contract": true
+    },
+    "batchRecords": {
+      "id": 22,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "BatchRecordsInput"
+      },
+      "return_type": "BatchResult",
+      "contract": true
+    },
+    "createRecord": {
+      "id": 19,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "SaveRecordInput"
+      },
+      "return_type": "DnsRecord",
+      "contract": true
+    },
+    "createZone": {
+      "id": 14,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "CreateZoneInput"
+      },
+      "return_type": "ZoneDetail",
+      "contract": true
+    },
+    "deleteNode": {
+      "id": 4,
+      "params": {
+        "id": 1
+      },
+      "param_types": {
+        "id": "String"
+      },
+      "return_type": "Boolean",
+      "contract": true
+    },
+    "deleteRecord": {
+      "id": 21,
+      "params": {
+        "id": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "id": "String",
+        "zoneId": "String"
+      },
+      "return_type": "Boolean",
+      "contract": true
+    },
+    "deleteZone": {
+      "id": 16,
+      "params": {
+        "id": 1
+      },
+      "param_types": {
+        "id": "String"
+      },
+      "return_type": "Boolean",
+      "contract": true
+    },
+    "disableDnssec": {
+      "id": 29,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String"
+      },
+      "return_type": "DnssecStatus",
+      "contract": true
+    },
+    "enableDnssec": {
+      "id": 28,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String"
+      },
+      "return_type": "DnssecStatus",
+      "contract": true
+    },
+    "exportBindZone": {
+      "id": 25,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String"
+      },
+      "return_type": "String",
+      "contract": true
+    },
+    "getAnalytics": {
+      "id": 34,
+      "params": {
+        "range": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "range": "String?",
+        "zoneId": "String?"
+      },
+      "return_type": "AnalyticsReport",
+      "contract": true
+    },
+    "getDnssec": {
+      "id": 27,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String"
+      },
+      "return_type": "DnssecStatus",
+      "contract": true
+    },
+    "getSystemInfo": {
+      "id": 1,
+      "return_type": "SystemInfo",
+      "contract": true
+    },
+    "getZone": {
+      "id": 13,
+      "params": {
+        "id": 1
+      },
+      "param_types": {
+        "id": "String"
+      },
+      "return_type": "ZoneDetail",
+      "contract": true
+    },
+    "listAuditLogs": {
+      "id": 33,
+      "params": {
+        "limit": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "limit": "Int?",
+        "zoneId": "String?"
+      },
+      "return_type": "[AuditLogEntry]",
+      "contract": true
+    },
+    "listCookieSecrets": {
+      "id": 10,
+      "params": {
+        "nodeId": 1
+      },
+      "param_types": {
+        "nodeId": "String"
+      },
+      "return_type": "CookieSecretState",
+      "contract": true
+    },
+    "listNodeZoneStatuses": {
+      "id": 7,
+      "params": {
+        "nodeId": 1,
+        "zone": 2
+      },
+      "param_types": {
+        "nodeId": "String",
+        "zone": "String?"
+      },
+      "return_type": "[NodeZoneStatus]",
+      "contract": true
+    },
+    "listNodes": {
+      "id": 2,
+      "return_type": "[NodeInfo]",
+      "contract": true
+    },
+    "listRecords": {
+      "id": 18,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "ListRecordsInput"
+      },
+      "return_type": "RecordListResult",
+      "contract": true
+    },
+    "listRevisions": {
+      "id": 31,
+      "params": {
+        "limit": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "limit": "Int?",
+        "zoneId": "String"
+      },
+      "return_type": "[ZoneRevision]",
+      "contract": true
+    },
+    "listTsigKeys": {
+      "id": 8,
+      "params": {
+        "nodeId": 1
+      },
+      "param_types": {
+        "nodeId": "String"
+      },
+      "return_type": "[TsigKey]",
+      "contract": true
+    },
+    "listZones": {
+      "id": 12,
+      "params": {
+        "search": 1
+      },
+      "param_types": {
+        "search": "String?"
+      },
+      "return_type": "[ZoneSummary]",
+      "contract": true
+    },
+    "lookupRecord": {
+      "id": 26,
+      "params": {
+        "fqdn": 2,
+        "nodeId": 4,
+        "recordType": 3,
+        "zoneId": 1
+      },
+      "param_types": {
+        "fqdn": "String",
+        "nodeId": "String?",
+        "recordType": "String",
+        "zoneId": "String"
+      },
+      "return_type": "[LookupResult]",
+      "contract": true
+    },
+    "manageCookie": {
+      "id": 11,
+      "params": {
+        "action": 2,
+        "nodeId": 1,
+        "secret": 3
+      },
+      "param_types": {
+        "action": "String",
+        "nodeId": "String",
+        "secret": "String?"
+      },
+      "return_type": "ControlResult",
+      "contract": true
+    },
+    "manageTsig": {
+      "id": 9,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "ManageTsigInput"
+      },
+      "return_type": "ControlResult",
+      "contract": true
+    },
+    "nodeControl": {
+      "id": 6,
+      "params": {
+        "args": 3,
+        "command": 2,
+        "nodeId": 1
+      },
+      "param_types": {
+        "args": "[String]",
+        "command": "String",
+        "nodeId": "String"
+      },
+      "return_type": "ControlResult",
+      "contract": true
+    },
+    "previewBindImport": {
+      "id": 23,
+      "params": {
+        "content": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "content": "String",
+        "zoneId": "String"
+      },
+      "return_type": "BindImportPreview",
+      "contract": true
+    },
+    "rollbackRevision": {
+      "id": 32,
+      "params": {
+        "revisionId": 2,
+        "zoneId": 1
+      },
+      "param_types": {
+        "revisionId": "String",
+        "zoneId": "String"
+      },
+      "return_type": "ZoneDetail",
+      "contract": true
+    },
+    "rolloverDnssec": {
+      "id": 30,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String"
+      },
+      "return_type": "DnssecStatus",
+      "contract": true
+    },
+    "saveNode": {
+      "id": 3,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "SaveNodeInput"
+      },
+      "return_type": "NodeInfo",
+      "contract": true
+    },
+    "syncZone": {
+      "id": 17,
+      "params": {
+        "force": 2,
+        "id": 1
+      },
+      "param_types": {
+        "force": "Boolean?",
+        "id": "String"
+      },
+      "return_type": "SyncReport",
+      "contract": true
+    },
+    "testNode": {
+      "id": 5,
+      "params": {
+        "id": 1
+      },
+      "param_types": {
+        "id": "String"
+      },
+      "return_type": "NodeTestResult",
+      "contract": true
+    },
+    "updateRecord": {
+      "id": 20,
+      "params": {
+        "id": 1,
+        "input": 2
+      },
+      "param_types": {
+        "id": "String",
+        "input": "SaveRecordInput"
+      },
+      "return_type": "DnsRecord",
+      "contract": true
+    },
+    "updateZoneSettings": {
+      "id": 15,
+      "params": {
+        "input": 1
+      },
+      "param_types": {
+        "input": "UpdateZoneSettingsInput"
+      },
+      "return_type": "ZoneDetail",
+      "contract": true
+    },
+    "watchSyncStatus": {
+      "id": 35,
+      "params": {
+        "zoneId": 1
+      },
+      "param_types": {
+        "zoneId": "String?"
+      },
+      "return_type": "SyncUpdate",
+      "contract": true
+    }
+  }
+}
