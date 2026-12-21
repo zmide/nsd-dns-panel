@@ -78,6 +78,9 @@ type NodeZoneStatus struct {
 	TransferStatus  string `json:"transferStatus"`
 	NotifyStatus    string `json:"notifyStatus"`
 	CatalogRole     string `json:"catalogRole"`
+	CatalogSerial   int64  `json:"catalogSerial"`
+	CatalogMembers  int64  `json:"catalogMembers"`
+	CatalogInvalid  string `json:"catalogInvalid"`
 	CatalogMemberId string `json:"catalogMemberId"`
 }
 
@@ -381,6 +384,27 @@ type AnalyticsReport struct {
 	Series       []AnalyticsPoint  `json:"series"`
 	Qtypes       []AnalyticsBucket `json:"qtypes"`
 	Rcodes       []AnalyticsBucket `json:"rcodes"`
+}
+
+type QueryLogEntry struct {
+	Timestamp     string `json:"timestamp"`
+	Identity      string `json:"identity"`
+	MessageType   string `json:"messageType"`
+	Protocol      string `json:"protocol"`
+	ClientIp      string `json:"clientIp"`
+	Qname         string `json:"qname"`
+	Qtype         string `json:"qtype"`
+	Rcode         string `json:"rcode"`
+	ResponseBytes int64  `json:"responseBytes"`
+}
+
+type QueryLogReport struct {
+	Enabled       bool              `json:"enabled"`
+	ListenAddr    string            `json:"listenAddr"`
+	TotalBuffered int64             `json:"totalBuffered"`
+	Entries       []QueryLogEntry   `json:"entries"`
+	TopDomains    []AnalyticsBucket `json:"topDomains"`
+	TopClients    []AnalyticsBucket `json:"topClients"`
 }
 
 type SyncUpdate struct {

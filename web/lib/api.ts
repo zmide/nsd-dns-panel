@@ -11,6 +11,8 @@ import type {
 	LookupResult,
 	NodeInfo,
 	NodeZoneStatus,
+	QueryLogEntry,
+	QueryLogReport,
 	RecordListResult,
 	SyncUpdate,
 	SystemInfo,
@@ -31,7 +33,7 @@ export const SELECT = {
 	nodeTest: 'ok,nsdVersion,verbosity,ratelimit,serverPid,latencyMs,message',
 	controlResult: 'ok,output,error',
 	nodeZoneStatus:
-		'nodeId,nodeName,zone,pattern,state,role,servedSerial,servedSince,commitSerial,commitSince,notifiedSerial,waitStatus,transferStatus,notifyStatus,catalogRole,catalogMemberId',
+		'nodeId,nodeName,zone,pattern,state,role,servedSerial,servedSince,commitSerial,commitSince,notifiedSerial,waitStatus,transferStatus,notifyStatus,catalogRole,catalogSerial,catalogMembers,catalogInvalid,catalogMemberId',
 	tsigKey: 'name,secret,algorithm',
 	cookieState: 'source,secrets{status,secret}',
 	zoneSummary:
@@ -55,6 +57,8 @@ export const SELECT = {
 	auditLog: 'id,action,resourceType,resourceId,actor,summary,detailJson,createdAt',
 	analytics:
 		'zoneName,rangeLabel,totalQueries,avgQps,nxdomainRate,servfailRate,udpQueries,tcpQueries,tlsQueries,ipv4Queries,ipv6Queries,series{timestamp,queries,qps,nxdomain,servfail,udp,tcp,tls},qtypes{label,count},rcodes{label,count}',
+	queryLogReport:
+		'enabled,listenAddr,totalBuffered,entries{timestamp,identity,messageType,protocol,clientIp,qname,qtype,rcode,responseBytes},topDomains{label,count},topClients{label,count}',
 	syncUpdate: 'zoneId,zoneName,serial,syncStatus,syncedNodes,totalNodes,message,timestamp',
 } as const;
 
@@ -166,6 +170,8 @@ export type {
 	LookupResult,
 	NodeInfo,
 	NodeZoneStatus,
+	QueryLogEntry,
+	QueryLogReport,
 	RecordListResult,
 	SyncUpdate,
 	SystemInfo,

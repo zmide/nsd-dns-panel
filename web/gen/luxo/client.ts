@@ -3,9 +3,9 @@
 import type { GeneratedTransport as Transport, TransportOptions, CallOptions, PreparedSelection, StreamObserver } from '@luxojs/client'
 import { FetchTransport, WsTransport, Decoder, booleanFromJSON, stringFromJSON } from '@luxojs/client'
 import { LUXO_SCHEMA } from './schema.js'
-import { $applyBindImportRequest, $batchRecordsRequest, $createRecordRequest, $createZoneRequest, $deleteNodeRequest, $deleteRecordRequest, $deleteZoneRequest, $disableDnssecRequest, $enableDnssecRequest, $exportBindZoneRequest, $getAnalyticsRequest, $getDnssecRequest, $getSystemInfoRequest, $getZoneRequest, $listAuditLogsRequest, $listCookieSecretsRequest, $listNodeZoneStatusesRequest, $listNodesRequest, $listRecordsRequest, $listRevisionsRequest, $listTsigKeysRequest, $listZonesRequest, $lookupRecordRequest, $manageCookieRequest, $manageTsigRequest, $nodeControlRequest, $previewBindImportRequest, $rollbackRevisionRequest, $rolloverDnssecRequest, $saveNodeRequest, $syncZoneRequest, $testNodeRequest, $updateRecordRequest, $updateZoneSettingsRequest, $watchSyncStatusRequest } from './requests.js'
-import type { BindImportResult, BatchResult, BatchRecordsInput, DnsRecord, SaveRecordInput, ZoneDetail, CreateZoneInput, DnssecStatus, AnalyticsReport, SystemInfo, AuditLogEntry, CookieSecretState, NodeZoneStatus, NodeInfo, RecordListResult, ListRecordsInput, ZoneRevision, TsigKey, ZoneSummary, LookupResult, ControlResult, ManageTsigInput, BindImportPreview, SaveNodeInput, SyncReport, NodeTestResult, UpdateZoneSettingsInput, SyncUpdate } from './types.js'
-import { decodeBindImportResult, decodeJSONBindImportResult, decodeBatchResult, decodeJSONBatchResult, decodeDnsRecord, decodeJSONDnsRecord, decodeZoneDetail, decodeJSONZoneDetail, decodeDnssecStatus, decodeJSONDnssecStatus, decodeAnalyticsReport, decodeJSONAnalyticsReport, decodeSystemInfo, decodeJSONSystemInfo, decodeColumnarAuditLogEntry, decodeJSONAuditLogEntry$list, decodeCookieSecretState, decodeJSONCookieSecretState, decodeColumnarNodeZoneStatus, decodeJSONNodeZoneStatus$list, decodeColumnarNodeInfo, decodeJSONNodeInfo$list, decodeRecordListResult, decodeJSONRecordListResult, decodeColumnarZoneRevision, decodeJSONZoneRevision$list, decodeColumnarTsigKey, decodeJSONTsigKey$list, decodeColumnarZoneSummary, decodeJSONZoneSummary$list, decodeColumnarLookupResult, decodeJSONLookupResult$list, decodeControlResult, decodeJSONControlResult, decodeBindImportPreview, decodeJSONBindImportPreview, decodeNodeInfo, decodeJSONNodeInfo, decodeSyncReport, decodeJSONSyncReport, decodeNodeTestResult, decodeJSONNodeTestResult, decodeSyncUpdate, decodeJSONSyncUpdate } from './types.js'
+import { $applyBindImportRequest, $batchRecordsRequest, $createRecordRequest, $createZoneRequest, $deleteNodeRequest, $deleteRecordRequest, $deleteZoneRequest, $disableDnssecRequest, $enableDnssecRequest, $exportBindZoneRequest, $getAnalyticsRequest, $getDnssecRequest, $getSystemInfoRequest, $getZoneRequest, $listAuditLogsRequest, $listCookieSecretsRequest, $listNodeZoneStatusesRequest, $listNodesRequest, $listQueryLogsRequest, $listRecordsRequest, $listRevisionsRequest, $listTsigKeysRequest, $listZonesRequest, $lookupRecordRequest, $manageCookieRequest, $manageTsigRequest, $nodeControlRequest, $previewBindImportRequest, $rollbackRevisionRequest, $rolloverDnssecRequest, $saveNodeRequest, $setNodeVerbosityRequest, $syncAllZonesToNodeRequest, $syncZoneRequest, $testNodeRequest, $updateRecordRequest, $updateZoneSettingsRequest, $watchSyncStatusRequest } from './requests.js'
+import type { BindImportResult, BatchResult, BatchRecordsInput, DnsRecord, SaveRecordInput, ZoneDetail, CreateZoneInput, DnssecStatus, AnalyticsReport, SystemInfo, AuditLogEntry, CookieSecretState, NodeZoneStatus, NodeInfo, QueryLogReport, RecordListResult, ListRecordsInput, ZoneRevision, TsigKey, ZoneSummary, LookupResult, ControlResult, ManageTsigInput, BindImportPreview, SaveNodeInput, SyncReport, NodeTestResult, UpdateZoneSettingsInput, SyncUpdate } from './types.js'
+import { decodeBindImportResult, decodeJSONBindImportResult, decodeBatchResult, decodeJSONBatchResult, decodeDnsRecord, decodeJSONDnsRecord, decodeZoneDetail, decodeJSONZoneDetail, decodeDnssecStatus, decodeJSONDnssecStatus, decodeAnalyticsReport, decodeJSONAnalyticsReport, decodeSystemInfo, decodeJSONSystemInfo, decodeColumnarAuditLogEntry, decodeJSONAuditLogEntry$list, decodeCookieSecretState, decodeJSONCookieSecretState, decodeColumnarNodeZoneStatus, decodeJSONNodeZoneStatus$list, decodeColumnarNodeInfo, decodeJSONNodeInfo$list, decodeQueryLogReport, decodeJSONQueryLogReport, decodeRecordListResult, decodeJSONRecordListResult, decodeColumnarZoneRevision, decodeJSONZoneRevision$list, decodeColumnarTsigKey, decodeJSONTsigKey$list, decodeColumnarZoneSummary, decodeJSONZoneSummary$list, decodeColumnarLookupResult, decodeJSONLookupResult$list, decodeControlResult, decodeJSONControlResult, decodeBindImportPreview, decodeJSONBindImportPreview, decodeNodeInfo, decodeJSONNodeInfo, decodeSyncReport, decodeJSONSyncReport, decodeNodeTestResult, decodeJSONNodeTestResult, decodeSyncUpdate, decodeJSONSyncUpdate } from './types.js'
 
 export class LuxoClient {
   private transport: Transport
@@ -141,6 +141,12 @@ export class LuxoClient {
     } catch (error) { return globalThis.Promise.reject(error) }
   }
 
+  listQueryLogs<Select extends string | PreparedSelection | undefined = undefined>(params: { zoneName: string | null; limit: bigint | null; $select?: Select }, options?: CallOptions): globalThis.Promise<QueryLogReport<Select extends string | PreparedSelection ? true : false>> {
+    try {
+      return decodeResponse$listQueryLogs<Select>(this.transport.callGenerated('listQueryLogs', $listQueryLogsRequest, params, options))
+    } catch (error) { return globalThis.Promise.reject(error) }
+  }
+
   listRecords<Select extends string | PreparedSelection | undefined = undefined>(params: { input: ListRecordsInput; $select?: Select }, options?: CallOptions): globalThis.Promise<RecordListResult<Select extends string | PreparedSelection ? true : false>> {
     try {
       return decodeResponse$listRecords<Select>(this.transport.callGenerated('listRecords', $listRecordsRequest, params, options))
@@ -210,6 +216,18 @@ export class LuxoClient {
   saveNode<Select extends string | PreparedSelection | undefined = undefined>(params: { input: SaveNodeInput; $select?: Select }, options?: CallOptions): globalThis.Promise<NodeInfo<Select extends string | PreparedSelection ? true : false>> {
     try {
       return decodeResponse$saveNode<Select>(this.transport.callGenerated('saveNode', $saveNodeRequest, params, options))
+    } catch (error) { return globalThis.Promise.reject(error) }
+  }
+
+  setNodeVerbosity<Select extends string | PreparedSelection | undefined = undefined>(params: { nodeId: string; level: bigint; $select?: Select }, options?: CallOptions): globalThis.Promise<ControlResult<Select extends string | PreparedSelection ? true : false>> {
+    try {
+      return decodeResponse$setNodeVerbosity<Select>(this.transport.callGenerated('setNodeVerbosity', $setNodeVerbosityRequest, params, options))
+    } catch (error) { return globalThis.Promise.reject(error) }
+  }
+
+  syncAllZonesToNode<Select extends string | PreparedSelection | undefined = undefined>(params: { nodeId: string; $select?: Select }, options?: CallOptions): globalThis.Promise<ControlResult<Select extends string | PreparedSelection ? true : false>> {
+    try {
+      return decodeResponse$syncAllZonesToNode<Select>(this.transport.callGenerated('syncAllZonesToNode', $syncAllZonesToNodeRequest, params, options))
     } catch (error) { return globalThis.Promise.reject(error) }
   }
 
@@ -359,6 +377,11 @@ async function decodeResponse$listNodes<Select extends string | PreparedSelectio
   return (d instanceof Uint8Array ? decodeColumnarNodeInfo(d) : decodeJSONNodeInfo$list(d)) as unknown as NodeInfo<Select extends string | PreparedSelection ? true : false>[]
 }
 
+async function decodeResponse$listQueryLogs<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<QueryLogReport<Select extends string | PreparedSelection ? true : false>> {
+  const d = await pending
+  return (d instanceof Uint8Array ? decodeQueryLogReport(new Decoder(d)) : decodeJSONQueryLogReport(d as { [key: string]: unknown })) as unknown as QueryLogReport<Select extends string | PreparedSelection ? true : false>
+}
+
 async function decodeResponse$listRecords<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<RecordListResult<Select extends string | PreparedSelection ? true : false>> {
   const d = await pending
   return (d instanceof Uint8Array ? decodeRecordListResult(new Decoder(d)) : decodeJSONRecordListResult(d as { [key: string]: unknown })) as unknown as RecordListResult<Select extends string | PreparedSelection ? true : false>
@@ -417,6 +440,16 @@ async function decodeResponse$rolloverDnssec<Select extends string | PreparedSel
 async function decodeResponse$saveNode<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<NodeInfo<Select extends string | PreparedSelection ? true : false>> {
   const d = await pending
   return (d instanceof Uint8Array ? decodeNodeInfo(new Decoder(d)) : decodeJSONNodeInfo(d as { [key: string]: unknown })) as unknown as NodeInfo<Select extends string | PreparedSelection ? true : false>
+}
+
+async function decodeResponse$setNodeVerbosity<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<ControlResult<Select extends string | PreparedSelection ? true : false>> {
+  const d = await pending
+  return (d instanceof Uint8Array ? decodeControlResult(new Decoder(d)) : decodeJSONControlResult(d as { [key: string]: unknown })) as unknown as ControlResult<Select extends string | PreparedSelection ? true : false>
+}
+
+async function decodeResponse$syncAllZonesToNode<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<ControlResult<Select extends string | PreparedSelection ? true : false>> {
+  const d = await pending
+  return (d instanceof Uint8Array ? decodeControlResult(new Decoder(d)) : decodeJSONControlResult(d as { [key: string]: unknown })) as unknown as ControlResult<Select extends string | PreparedSelection ? true : false>
 }
 
 async function decodeResponse$syncZone<Select extends string | PreparedSelection | undefined = undefined>(pending: globalThis.Promise<unknown>): globalThis.Promise<SyncReport<Select extends string | PreparedSelection ? true : false>> {

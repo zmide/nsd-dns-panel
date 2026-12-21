@@ -23,6 +23,8 @@ import (
 	"github.com/zmide/nsd-dns-panel/pkg/dnszone"
 	"github.com/zmide/nsd-dns-panel/pkg/hooks"
 	"github.com/zmide/nsd-dns-panel/pkg/nsdctl"
+	nsddnstap "github.com/zmide/nsd-dns-panel/pkg/nsdctl/dnstap"
+	nsdmetrics "github.com/zmide/nsd-dns-panel/pkg/nsdctl/metrics"
 	"github.com/zmide/nsd-dns-panel/pkg/secrets"
 	"github.com/zmide/nsd-dns-panel/pkg/state"
 	"github.com/zmide/nsd-dns-panel/pkg/syncer"
@@ -51,6 +53,7 @@ type ManagerConfig struct {
 	Logger           *slog.Logger
 	FlattenResolvers []string
 	FlattenInterval  time.Duration
+	DnstapListen     string
 }
 
 type prevZoneSnap struct {
@@ -102,6 +105,9 @@ type Manager struct {
 	statsMu   sync.Mutex
 	prevStats map[string]*prevStatsSnap
 
+	dnstapListen string
+	dnstapCol    *nsddnstap.Collector
+
 	workerCancel context.CancelFunc
 	workerWG     sync.WaitGroup
 }
@@ -119,10 +125,11 @@ func NewManager(cfg ManagerConfig) *Manager {
 		zfDriver:    &zonefile.Driver{ZonefileTemplate: "%s.zone"},
 		hooks:       cfg.Hooks,
 		logger:      cfg.Logger,
-		flattener:   dnszone.NewFlattener(cfg.FlattenResolvers),
-		flatIntv:    intv,
-		subscribers: make(map[string]chan dnsluxo.SyncUpdate),
-		prevStats:   make(map[string]*prevStatsSnap),
+		flattener:    dnszone.NewFlattener(cfg.FlattenResolvers),
+		flatIntv:     intv,
+		subscribers:  make(map[string]chan dnsluxo.SyncUpdate),
+		prevStats:    make(map[string]*prevStatsSnap),
+		dnstapListen: strings.TrimSpace(cfg.DnstapListen),
 	}
 }
 
@@ -235,6 +242,19 @@ func (m *Manager) BootstrapZones(ctx context.Context) error {
 // --- Background Workers ---
 
 func (m *Manager) StartWorkers() {
+	if m.dnstapListen != "" && m.dnstapCol == nil {
+		col := nsddnstap.NewCollector(m.dnstapListen, 4000)
+		if err := col.Start(); err != nil {
+			if m.logger != nil {
+				m.logger.Warn("dnstap collector failed to start", "addr", m.dnstapListen, "error", err)
+			}
+		} else {
+			m.dnstapCol = col
+			if m.logger != nil {
+				m.logger.Info("dnstap query collector started", "addr", col.Addr())
+			}
+		}
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	m.workerCancel = cancel
 
@@ -276,6 +296,18 @@ func (m *Manager) StopWorkers() {
 		m.workerCancel()
 		m.workerWG.Wait()
 	}
+	if m.dnstapCol != nil {
+		_ = m.dnstapCol.Stop()
+		m.dnstapCol = nil
+	}
+}
+
+// DnstapAddr returns the bound dnstap listener address when active.
+func (m *Manager) DnstapAddr() string {
+	if m.dnstapCol == nil {
+		return ""
+	}
+	return m.dnstapCol.Addr()
 }
 
 func (m *Manager) pollNodesAndAnalytics(ctx context.Context) {
@@ -316,7 +348,18 @@ func (m *Manager) pollNodesAndAnalytics(ctx context.Context) {
 		}
 		_ = m.store.SaveNode(ctx, &n)
 
-		if stats, err := client.StatsNoReset(ctx); err == nil {
+		var stats *nsdctl.StatsReport
+		if strings.TrimSpace(n.MetricsURL) != "" {
+			if ms, merr := nsdmetrics.Scrape(ctx, n.MetricsURL); merr == nil {
+				stats = ms
+			}
+		}
+		if stats == nil {
+			if cs, cerr := client.StatsNoReset(ctx); cerr == nil {
+				stats = cs
+			}
+		}
+		if stats != nil {
 			m.recordStatsSample(ctx, n.ID, stats)
 		}
 	}
@@ -898,6 +941,93 @@ func (m *Manager) NodeControl(ctx context.Context, nodeID, command string, args 
 	return dnsluxo.ControlResult{Ok: true, Output: strings.TrimSpace(out)}, nil
 }
 
+func (m *Manager) SetNodeVerbosity(ctx context.Context, nodeID string, level int) (dnsluxo.ControlResult, error) {
+	if level < 0 || level > 5 {
+		return dnsluxo.ControlResult{Ok: false, Error: "verbosity level must be between 0 and 5"}, nil
+	}
+	ent, err := m.store.GetNode(ctx, nodeID)
+	if err != nil {
+		return dnsluxo.ControlResult{}, err
+	}
+	ep, err := m.decryptNode(*ent)
+	if err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	client, err := m.controlClient(ep)
+	if err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	if err := client.SetVerbosity(ctx, level); err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	ent.Verbosity = level
+	_ = m.store.SaveNode(ctx, ent)
+	m.emitAudit(ctx, "", "node.verbosity", "node", ent.ID, fmt.Sprintf("Set verbosity=%d on %s", level, ent.Name), nil)
+	return dnsluxo.ControlResult{Ok: true, Output: fmt.Sprintf("verbosity %d", level)}, nil
+}
+
+// SyncAllZonesToNode pushes all managed zones onto the target node using streaming `addzones`
+// followed by zone transfer / reload verification.
+func (m *Manager) SyncAllZonesToNode(ctx context.Context, nodeID string) (dnsluxo.ControlResult, error) {
+	ent, err := m.store.GetNode(ctx, nodeID)
+	if err != nil {
+		return dnsluxo.ControlResult{}, err
+	}
+	ep, err := m.decryptNode(*ent)
+	if err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	client, err := m.controlClient(ep)
+	if err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	zones, err := m.store.ListZones(ctx, "")
+	if err != nil {
+		return dnsluxo.ControlResult{}, err
+	}
+	specs := make([]nsdctl.ZoneSpec, 0, len(zones))
+	for _, z := range zones {
+		if z.Paused {
+			continue
+		}
+		pat := strings.TrimSpace(z.Pattern)
+		if pat == "" {
+			pat = strings.TrimSpace(ent.DefaultPattern)
+		}
+		if pat == "" {
+			pat = "default"
+		}
+		specs = append(specs, nsdctl.ZoneSpec{Zone: z.Name, Pattern: pat})
+	}
+	if len(specs) == 0 {
+		return dnsluxo.ControlResult{Ok: true, Output: "no active zones to sync"}, nil
+	}
+	batch, err := client.AddZones(ctx, specs)
+	if err != nil {
+		return dnsluxo.ControlResult{Ok: false, Error: err.Error()}, nil
+	}
+	// Trigger transfer/reload for all synced zones.
+	if ep.SyncMode == "zonefile" {
+		for _, z := range zones {
+			if !z.Paused {
+				_, _ = m.PublishZone(ctx, z.ID, "Bulk sync to "+ent.Name, false)
+			}
+		}
+	} else {
+		_ = client.ForceTransfer(ctx, "")
+	}
+	if zs, err := client.ZoneStatus(ctx, ""); err == nil {
+		ent.ZoneCount = len(zs)
+		_ = m.store.SaveNode(ctx, ent)
+	}
+	m.emitAudit(ctx, "", "node.sync_all", "node", ent.ID, fmt.Sprintf("Bulk synced %d zones to %s via addzones", len(specs), ent.Name), nil)
+	return dnsluxo.ControlResult{
+		Ok:     len(batch.Errors) == 0,
+		Output: fmt.Sprintf("synced %d zones (%d added)", len(specs), batch.ReportedCount),
+		Error:  strings.Join(batch.Errors, "; "),
+	}, nil
+}
+
 func (m *Manager) ListNodeZoneStatuses(ctx context.Context, nodeID string, zone *string) ([]dnsluxo.NodeZoneStatus, error) {
 	ent, err := m.store.GetNode(ctx, nodeID)
 	if err != nil {
@@ -937,6 +1067,9 @@ func (m *Manager) ListNodeZoneStatuses(ctx context.Context, nodeID string, zone 
 			TransferStatus:  s.Transfer,
 			NotifyStatus:    s.Notify,
 			CatalogRole:     s.CatalogRole,
+			CatalogSerial:   int64(s.CatalogSerial),
+			CatalogMembers:  int64(s.CatalogMembers),
+			CatalogInvalid:  s.CatalogInvalid,
 			CatalogMemberId: s.CatalogMemberID,
 		})
 	}
@@ -1180,6 +1313,7 @@ func (m *Manager) UpdateZoneSettings(ctx context.Context, in dnsluxo.UpdateZoneS
 	if err != nil {
 		return dnsluxo.ZoneDetail{}, err
 	}
+	oldPattern := z.Pattern
 	if in.Pattern != nil && strings.TrimSpace(*in.Pattern) != "" {
 		z.Pattern = strings.TrimSpace(*in.Pattern)
 	}
@@ -1243,6 +1377,15 @@ func (m *Manager) UpdateZoneSettings(ctx context.Context, in dnsluxo.UpdateZoneS
 
 	if err := m.store.SaveZone(ctx, z); err != nil {
 		return dnsluxo.ZoneDetail{}, err
+	}
+	if oldPattern != z.Pattern && z.Pattern != "" {
+		if eps, nerr := m.decryptedNodes(ctx); nerr == nil {
+			for _, ep := range eps {
+				if cli, cerr := m.controlClient(ep); cerr == nil {
+					_ = cli.ChangeZone(ctx, z.Name, z.Pattern)
+				}
+			}
+		}
 	}
 	m.emitAudit(ctx, z.ID, "zone.settings_updated", "zone", z.ID, "Updated settings for "+z.Name, nil)
 	_, _ = m.PublishZone(ctx, z.ID, "Zone settings updated", false)
@@ -2097,6 +2240,52 @@ func (m *Manager) GetAnalytics(ctx context.Context, zoneID *string, rangeStr *st
 	rep.Qtypes = sortedBuckets(qtTotals)
 	rep.Rcodes = sortedBuckets(rcTotals)
 	return rep, nil
+}
+
+func (m *Manager) ListQueryLogs(_ context.Context, zoneName *string, limit *int64) (dnsluxo.QueryLogReport, error) {
+	if m.dnstapCol == nil {
+		return dnsluxo.QueryLogReport{
+			Enabled:    false,
+			Entries:    []dnsluxo.QueryLogEntry{},
+			TopDomains: []dnsluxo.AnalyticsBucket{},
+			TopClients: []dnsluxo.AnalyticsBucket{},
+		}, nil
+	}
+	lim := 50
+	if limit != nil && *limit > 0 {
+		lim = int(*limit)
+	}
+	recent, topDom, topCli, total := m.dnstapCol.Snapshot(derefStr(zoneName), lim)
+	entries := make([]dnsluxo.QueryLogEntry, 0, len(recent))
+	for _, ev := range recent {
+		entries = append(entries, dnsluxo.QueryLogEntry{
+			Timestamp:     ev.Timestamp.Format(time.RFC3339),
+			Identity:      ev.Identity,
+			MessageType:   ev.MessageType,
+			Protocol:      ev.Protocol,
+			ClientIp:      ev.ClientIP,
+			Qname:         ev.QName,
+			Qtype:         ev.QType,
+			Rcode:         ev.RCode,
+			ResponseBytes: int64(ev.ResponseBytes),
+		})
+	}
+	td := make([]dnsluxo.AnalyticsBucket, 0, len(topDom))
+	for _, b := range topDom {
+		td = append(td, dnsluxo.AnalyticsBucket{Label: b.Label, Count: b.Count})
+	}
+	tc := make([]dnsluxo.AnalyticsBucket, 0, len(topCli))
+	for _, b := range topCli {
+		tc = append(tc, dnsluxo.AnalyticsBucket{Label: b.Label, Count: b.Count})
+	}
+	return dnsluxo.QueryLogReport{
+		Enabled:       true,
+		ListenAddr:    m.dnstapCol.Addr(),
+		TotalBuffered: int64(total),
+		Entries:       entries,
+		TopDomains:    td,
+		TopClients:    tc,
+	}, nil
 }
 
 // --- Mappers ---

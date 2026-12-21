@@ -296,6 +296,31 @@ export const $listNodesRequest: RequestEncoder<{ $select?: string | PreparedSele
   },
 }
 
+export const $listQueryLogsRequest: RequestEncoder<{ "zoneName": string | null; "limit": bigint | null; $select?: string | PreparedSelection; $filters?: Filter[]; $sorters?: Sorter[] }> = {
+  apiID: 38,
+  initialCapacity(): number { return 1024 },
+  writeParameters(enc, values): void {
+    { const value = values?.["zoneName"]
+      if (value !== undefined) {
+        enc.writeVarint(1)
+        if (value === null) { enc.writeBool(false) } else {
+          enc.writeBool(true)
+          enc.writeString(stringFromJSON(value))
+        }
+      }
+    }
+    { const value = values?.["limit"]
+      if (value !== undefined) {
+        enc.writeVarint(2)
+        if (value === null) { enc.writeBool(false) } else {
+          enc.writeBool(true)
+          enc.writeSvarint(value)
+        }
+      }
+    }
+  },
+}
+
 export const $listRecordsRequest: RequestEncoder<{ "input": Types.ListRecordsInput; $select?: string | PreparedSelection; $filters?: Filter[]; $sorters?: Sorter[] }> = {
   apiID: 18,
   initialCapacity(): number { return 1024 },
@@ -541,6 +566,41 @@ export const $saveNodeRequest: RequestEncoder<{ "input": Types.SaveNodeInput; $s
         enc.writeVarint(1)
         if (value === null) throw new TypeError("input is not nullable")
           enc.writeDelimitedValue(value, write$SaveNodeInput)
+      }
+    }
+  },
+}
+
+export const $setNodeVerbosityRequest: RequestEncoder<{ "nodeId": string; "level": bigint; $select?: string | PreparedSelection; $filters?: Filter[]; $sorters?: Sorter[] }> = {
+  apiID: 36,
+  initialCapacity(): number { return 1024 },
+  writeParameters(enc, values): void {
+    { const value = values?.["nodeId"]
+      if (value !== undefined) {
+        enc.writeVarint(1)
+        if (value === null) throw new TypeError("nodeId is not nullable")
+          enc.writeString(stringFromJSON(value))
+      }
+    }
+    { const value = values?.["level"]
+      if (value !== undefined) {
+        enc.writeVarint(2)
+        if (value === null) throw new TypeError("level is not nullable")
+          enc.writeSvarint(value)
+      }
+    }
+  },
+}
+
+export const $syncAllZonesToNodeRequest: RequestEncoder<{ "nodeId": string; $select?: string | PreparedSelection; $filters?: Filter[]; $sorters?: Sorter[] }> = {
+  apiID: 37,
+  initialCapacity(): number { return 1024 },
+  writeParameters(enc, values): void {
+    { const value = values?.["nodeId"]
+      if (value !== undefined) {
+        enc.writeVarint(1)
+        if (value === null) throw new TypeError("nodeId is not nullable")
+          enc.writeString(stringFromJSON(value))
       }
     }
   },

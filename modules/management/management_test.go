@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/light-speak/luxo/pkg/lux/api"
 	"github.com/zmide/nsd-dns-panel/internal/nsdsim"
@@ -242,4 +243,136 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 	if err != nil || len(cookies.Secrets) != 2 || cookies.Secrets[0].Secret != newCookie {
 		t.Fatalf("unexpected rotated cookies: %+v err=%v", cookies, err)
 	}
+
+	// 10. Verify SetNodeVerbosity, ChangeZone (via UpdateZoneSettings), AssocTSIG, and SyncAllZonesToNode (addzones)!
+	if res, err := mgr.SetNodeVerbosity(ctx, nodeID, 3); err != nil || !res.Ok {
+		t.Fatalf("SetNodeVerbosity: %+v err=%v", res, err)
+	}
+	testRes, err := mgr.TestNode(ctx, nodeID)
+	if err != nil || !testRes.Ok || testRes.Verbosity != 3 {
+		t.Fatalf("expected verbosity=3 after SetNodeVerbosity, got %+v err=%v", testRes, err)
+	}
+
+	newPat := "edge-vip"
+	if _, err := mgr.UpdateZoneSettings(ctx, dnsluxo.UpdateZoneSettingsInput{
+		Id:      zone.Id,
+		Pattern: &newPat,
+	}); err != nil {
+		t.Fatalf("UpdateZoneSettings pattern change: %v", err)
+	}
+	zStatuses, err := mgr.ListNodeZoneStatuses(ctx, nodeID, &zone.Name)
+	if err != nil || len(zStatuses) != 1 || zStatuses[0].Pattern != newPat {
+		t.Fatalf("expected NSD pattern changed via changezone to %q, got %+v err=%v", newPat, zStatuses, err)
+	}
+
+	if res, err := mgr.SyncAllZonesToNode(ctx, nodeID); err != nil || !res.Ok {
+		t.Fatalf("SyncAllZonesToNode: %+v err=%v", res, err)
+	}
+}
+
+func TestPrometheusMetricsAndDnstapCollectorEndToEnd(t *testing.T) {
+	ctx := context.Background()
+	tmpDir := t.TempDir()
+
+	app := &management.App{
+		WorkDir:      tmpDir,
+		Version:      "test",
+		DnstapListen: "127.0.0.1:0",
+		DisableUI:    true,
+		Auth:         &noop.Noop{Subject: "tester"},
+		State:        &sqlite.SQLiteStore{Path: filepath.Join(tmpDir, "test.db")},
+		Sealer:       &ephemeral.EphemeralSealer{},
+		Sync:         &primary.Driver{Listen: "127.0.0.1:0"},
+	}
+	rt, err := dnskernel.New(dnskernel.WithApp("management", app))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.Start(ctx); err != nil {
+		t.Fatalf("Runtime.Start: %v", err)
+	}
+	defer rt.Stop(ctx)
+
+	mgr := app.Manager()
+	dtAddr := mgr.DnstapAddr()
+	if dtAddr == "" {
+		t.Fatalf("expected dnstap collector to bind a local address")
+	}
+
+	sim, err := nsdsim.Start(nsdsim.Config{
+		PrimaryAddr:  app.Sync.PrimaryListenAddr(),
+		MetricsAddr:  "127.0.0.1:0",
+		DnstapTarget: dtAddr,
+	})
+	if err != nil {
+		t.Fatalf("nsdsim.Start: %v", err)
+	}
+	defer sim.Stop(ctx)
+
+	dnsAddr := sim.DNSAddr()
+	metricsURL := "http://" + sim.MetricsAddr() + "/metrics"
+	srvCert := string(sim.Certs().ServerCertPEM)
+	cliCert := string(sim.Certs().ClientCertPEM)
+	cliKey := string(sim.Certs().ClientKeyPEM)
+	node, err := mgr.SaveNode(ctx, dnsluxo.SaveNodeInput{
+		Name:          "nsd-telemetry",
+		Transport:     "tls",
+		ControlAddr:   sim.ControlAddr(),
+		DnsAddr:       &dnsAddr,
+		MetricsUrl:    &metricsURL,
+		SyncMode:      "primary",
+		ServerCertPem: &srvCert,
+		ClientCertPem: &cliCert,
+		ClientKeyPem:  &cliKey,
+	})
+	if err != nil {
+		t.Fatalf("SaveNode: %v", err)
+	}
+
+	zone, err := mgr.CreateZone(ctx, dnsluxo.CreateZoneInput{Name: "telemetry.test"})
+	if err != nil {
+		t.Fatalf("CreateZone: %v", err)
+	}
+	if _, err := mgr.CreateRecord(ctx, dnsluxo.SaveRecordInput{
+		ZoneId:     zone.Id,
+		Name:       "api",
+		RecordType: "A",
+		Content:    "198.51.100.42",
+		Ttl:        300,
+	}); err != nil {
+		t.Fatalf("CreateRecord: %v", err)
+	}
+
+	// Send real DNS queries -> hits simulator -> populates Prometheus /metrics AND streams dnstap FSTRM!
+	for i := 0; i < 3; i++ {
+		res := dnszone.Lookup(ctx, sim.DNSAddr(), "api.telemetry.test", "A")
+		if res.Error != "" || len(res.Answers) != 1 {
+			t.Fatalf("lookup failed: %+v", res)
+		}
+	}
+
+	// Verify Prometheus /metrics scraper path via GetAnalytics!
+	an, err := mgr.GetAnalytics(ctx, nil, nil)
+	if err != nil || an.TotalQueries < 3 {
+		t.Fatalf("expected Prometheus /metrics analytics >= 3 queries, got %+v err=%v", an, err)
+	}
+
+	// Verify dnstap FSTRM collector captured live query logs + Top Domains + Top Clients!
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		zName := "telemetry.test"
+		qlog, err := mgr.ListQueryLogs(ctx, &zName, nil)
+		if err == nil && qlog.Enabled && qlog.TotalBuffered >= 3 {
+			if len(qlog.TopDomains) == 0 || qlog.TopDomains[0].Label != "api.telemetry.test" {
+				t.Fatalf("unexpected top domains: %+v", qlog.TopDomains)
+			}
+			if len(qlog.TopClients) == 0 || len(qlog.Entries) < 3 {
+				t.Fatalf("unexpected query log entries/clients: %+v", qlog)
+			}
+			_ = node
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for dnstap query logs in manager")
 }

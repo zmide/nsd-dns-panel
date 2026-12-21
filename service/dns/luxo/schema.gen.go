@@ -71,6 +71,29 @@ func RegisterSchema(s *schema.Schema) error {
 		return err
 	}
 	if err := s.RegisterAPI(&schema.API{
+		ID: 36, Name: "setNodeVerbosity", Module: "dns",
+		Internal:   false,
+		Directives: []string{"native"},
+		ReturnType: "ControlResult", ReturnList: false, ReturnNullable: false,
+		Params: []schema.Param{
+			{ID: 1, Name: "nodeId", Type: schema.FieldString, TypeName: "String"},
+			{ID: 2, Name: "level", Type: schema.FieldInt, TypeName: "Int"},
+		},
+	}); err != nil {
+		return err
+	}
+	if err := s.RegisterAPI(&schema.API{
+		ID: 37, Name: "syncAllZonesToNode", Module: "dns",
+		Internal:   false,
+		Directives: []string{"native"},
+		ReturnType: "ControlResult", ReturnList: false, ReturnNullable: false,
+		Params: []schema.Param{
+			{ID: 1, Name: "nodeId", Type: schema.FieldString, TypeName: "String"},
+		},
+	}); err != nil {
+		return err
+	}
+	if err := s.RegisterAPI(&schema.API{
 		ID: 7, Name: "listNodeZoneStatuses", Module: "dns",
 		Internal:   false,
 		Directives: []string{"native"},
@@ -395,6 +418,18 @@ func RegisterSchema(s *schema.Schema) error {
 		return err
 	}
 	if err := s.RegisterAPI(&schema.API{
+		ID: 38, Name: "listQueryLogs", Module: "dns",
+		Internal:   false,
+		Directives: []string{"native"},
+		ReturnType: "QueryLogReport", ReturnList: false, ReturnNullable: false,
+		Params: []schema.Param{
+			{ID: 1, Name: "zoneName", Type: schema.FieldString, TypeName: "String", Nullable: true},
+			{ID: 2, Name: "limit", Type: schema.FieldInt, TypeName: "Int", Nullable: true},
+		},
+	}); err != nil {
+		return err
+	}
+	if err := s.RegisterAPI(&schema.API{
 		ID: 35, Name: "watchSyncStatus", Module: "dns",
 		Internal:   false,
 		Directives: []string{"stream", "native"},
@@ -504,6 +539,9 @@ func RegisterSchema(s *schema.Schema) error {
 			{ID: 13, Name: "transferStatus", Type: schema.FieldString, TypeName: "String"},
 			{ID: 14, Name: "notifyStatus", Type: schema.FieldString, TypeName: "String"},
 			{ID: 15, Name: "catalogRole", Type: schema.FieldString, TypeName: "String"},
+			{ID: 17, Name: "catalogSerial", Type: schema.FieldInt, TypeName: "Int"},
+			{ID: 18, Name: "catalogMembers", Type: schema.FieldInt, TypeName: "Int"},
+			{ID: 19, Name: "catalogInvalid", Type: schema.FieldString, TypeName: "String"},
 			{ID: 16, Name: "catalogMemberId", Type: schema.FieldString, TypeName: "String"},
 		},
 	}); err != nil {
@@ -942,6 +980,37 @@ func RegisterSchema(s *schema.Schema) error {
 			{ID: 12, Name: "series", Type: schema.FieldModel, TypeName: "AnalyticsPoint", IsList: true, Relation: true},
 			{ID: 13, Name: "qtypes", Type: schema.FieldModel, TypeName: "AnalyticsBucket", IsList: true, Relation: true},
 			{ID: 14, Name: "rcodes", Type: schema.FieldModel, TypeName: "AnalyticsBucket", IsList: true, Relation: true},
+		},
+	}); err != nil {
+		return err
+	}
+	if err := s.RegisterType(&schema.TypeDecl{
+		Name:   "QueryLogEntry",
+		Module: "dns",
+		Fields: []schema.Field{
+			{ID: 1, Name: "timestamp", Type: schema.FieldString, TypeName: "String"},
+			{ID: 2, Name: "identity", Type: schema.FieldString, TypeName: "String"},
+			{ID: 3, Name: "messageType", Type: schema.FieldString, TypeName: "String"},
+			{ID: 4, Name: "protocol", Type: schema.FieldString, TypeName: "String"},
+			{ID: 5, Name: "clientIp", Type: schema.FieldString, TypeName: "String"},
+			{ID: 6, Name: "qname", Type: schema.FieldString, TypeName: "String"},
+			{ID: 7, Name: "qtype", Type: schema.FieldString, TypeName: "String"},
+			{ID: 8, Name: "rcode", Type: schema.FieldString, TypeName: "String"},
+			{ID: 9, Name: "responseBytes", Type: schema.FieldInt, TypeName: "Int"},
+		},
+	}); err != nil {
+		return err
+	}
+	if err := s.RegisterType(&schema.TypeDecl{
+		Name:   "QueryLogReport",
+		Module: "dns",
+		Fields: []schema.Field{
+			{ID: 1, Name: "enabled", Type: schema.FieldBool, TypeName: "Boolean"},
+			{ID: 2, Name: "listenAddr", Type: schema.FieldString, TypeName: "String"},
+			{ID: 3, Name: "totalBuffered", Type: schema.FieldInt, TypeName: "Int"},
+			{ID: 4, Name: "entries", Type: schema.FieldModel, TypeName: "QueryLogEntry", IsList: true, Relation: true},
+			{ID: 5, Name: "topDomains", Type: schema.FieldModel, TypeName: "AnalyticsBucket", IsList: true, Relation: true},
+			{ID: 6, Name: "topClients", Type: schema.FieldModel, TypeName: "AnalyticsBucket", IsList: true, Relation: true},
 		},
 	}); err != nil {
 		return err

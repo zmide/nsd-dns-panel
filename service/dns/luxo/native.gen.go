@@ -17,6 +17,8 @@ type NativeResolver interface {
 	DeleteNode(ctx context.Context, id string) (bool, error)
 	TestNode(ctx context.Context, id string) (NodeTestResult, error)
 	NodeControl(ctx context.Context, nodeId string, command string, args []string) (ControlResult, error)
+	SetNodeVerbosity(ctx context.Context, nodeId string, level int64) (ControlResult, error)
+	SyncAllZonesToNode(ctx context.Context, nodeId string) (ControlResult, error)
 	ListNodeZoneStatuses(ctx context.Context, nodeId string, zone *string) ([]NodeZoneStatus, error)
 	ListTsigKeys(ctx context.Context, nodeId string) ([]TsigKey, error)
 	ManageTsig(ctx context.Context, input ManageTsigInput) (ControlResult, error)
@@ -45,4 +47,5 @@ type NativeResolver interface {
 	RollbackRevision(ctx context.Context, zoneId string, revisionId string) (ZoneDetail, error)
 	ListAuditLogs(ctx context.Context, zoneId *string, limit *int64) ([]AuditLogEntry, error)
 	GetAnalytics(ctx context.Context, zoneId *string, _luxoParam0 *string) (AnalyticsReport, error)
+	ListQueryLogs(ctx context.Context, zoneName *string, limit *int64) (QueryLogReport, error)
 }

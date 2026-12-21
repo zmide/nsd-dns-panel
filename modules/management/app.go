@@ -46,10 +46,11 @@ type FlatteningConfig struct {
 
 // App is the top-level "apps.management" module (standalone or embeddable in host Go processes).
 type App struct {
-	Listen     string            `json:"listen,omitempty"`
-	WorkDir    string            `json:"work_dir,omitempty"`
-	Version    string            `json:"version,omitempty"`
-	UI         UIConfig          `json:"ui,omitempty"`
+	Listen       string            `json:"listen,omitempty"`
+	WorkDir      string            `json:"work_dir,omitempty"`
+	Version      string            `json:"version,omitempty"`
+	DnstapListen string            `json:"dnstap_listen,omitempty"`
+	UI           UIConfig          `json:"ui,omitempty"`
 	Flattening FlatteningConfig  `json:"flattening,omitempty"`
 	AuthRaw    json.RawMessage   `json:"auth,omitempty" nsddns:"namespace=auth inline_key=driver"`
 	StateRaw   json.RawMessage   `json:"state,omitempty" nsddns:"namespace=state inline_key=driver"`
@@ -110,6 +111,7 @@ func (a *App) Provision(ctx dnskernel.Context) error {
 	a.Listen = strings.TrimSpace(r.ReplaceAll(a.Listen))
 	a.WorkDir = strings.TrimSpace(r.ReplaceAll(a.WorkDir))
 	a.Version = strings.TrimSpace(r.ReplaceAll(a.Version))
+	a.DnstapListen = strings.TrimSpace(r.ReplaceAll(a.DnstapListen))
 	if a.WorkDir == "" {
 		a.WorkDir = "./data"
 	}
@@ -200,14 +202,15 @@ func (a *App) Provision(ctx dnskernel.Context) error {
 	}
 
 	a.manager = NewManager(ManagerConfig{
-		Version:         a.Version,
-		Store:           a.State,
-		Sealer:          a.Sealer,
-		Sync:            a.Sync,
-		Hooks:           a.Hooks,
-		Logger:          a.logger,
+		Version:          a.Version,
+		Store:            a.State,
+		Sealer:           a.Sealer,
+		Sync:             a.Sync,
+		Hooks:            a.Hooks,
+		Logger:           a.logger,
 		FlattenResolvers: a.Flattening.Resolvers,
 		FlattenInterval:  time.Duration(a.Flattening.IntervalSeconds) * time.Second,
+		DnstapListen:     a.DnstapListen,
 	})
 
 	router, err := newLuxoRouter(a.manager)

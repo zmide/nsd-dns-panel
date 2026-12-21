@@ -12,7 +12,7 @@ import (
 )
 
 func newServeCmd() *cobra.Command {
-	var cfgPath, adapter, listen, dataDir, primaryListen string
+	var cfgPath, adapter, listen, dataDir, primaryListen, dnstapListen string
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Start the nsd-dns management server, Hidden Primary, and Web UI",
@@ -50,10 +50,11 @@ func newServeCmd() *cobra.Command {
 					"logging": map[string]any{"level": "info", "format": "text"},
 					"apps": map[string]any{
 						"management": map[string]any{
-							"listen":   addr,
-							"work_dir": dir,
-							"version":  Version,
-							"ui":       map[string]any{"enabled": true},
+							"listen":        addr,
+							"work_dir":      dir,
+							"version":       Version,
+							"dnstap_listen": dnstapListen,
+							"ui":            map[string]any{"enabled": true},
 							"auth":     map[string]any{"driver": "noop"},
 							"sync":     map[string]any{"driver": "primary", "listen": priAddr},
 							"hooks":    []map[string]any{{"driver": "audit"}},
@@ -76,5 +77,6 @@ func newServeCmd() *cobra.Command {
 	cmd.Flags().StringVar(&listen, "listen", "", "HTTP listen address (default 127.0.0.1:8092)")
 	cmd.Flags().StringVar(&dataDir, "data-dir", "", "data directory for SQLite and secret key")
 	cmd.Flags().StringVar(&primaryListen, "primary-listen", "", "Hidden Primary DNS listen addr (default 127.0.0.1:5354)")
+	cmd.Flags().StringVar(&dnstapListen, "dnstap-listen", "", "Optional dnstap Frame Streams listen addr (Unix socket path or host:port)")
 	return cmd
 }

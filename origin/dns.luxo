@@ -76,6 +76,9 @@ type NodeZoneStatus {
   transferStatus: String
   notifyStatus: String
   catalogRole: String
+  catalogSerial: Int
+  catalogMembers: Int
+  catalogInvalid: String
   catalogMemberId: String
 }
 
@@ -381,6 +384,27 @@ type AnalyticsReport {
   rcodes: [AnalyticsBucket]
 }
 
+type QueryLogEntry {
+  timestamp: String
+  identity: String
+  messageType: String
+  protocol: String
+  clientIp: String
+  qname: String
+  qtype: String
+  rcode: String
+  responseBytes: Int
+}
+
+type QueryLogReport {
+  enabled: Boolean
+  listenAddr: String
+  totalBuffered: Int
+  entries: [QueryLogEntry]
+  topDomains: [AnalyticsBucket]
+  topClients: [AnalyticsBucket]
+}
+
 type SyncUpdate {
   zoneId: String
   zoneName: String
@@ -409,6 +433,8 @@ api saveNode(input: SaveNodeInput): NodeInfo @native
 api deleteNode(id: String): Boolean @native
 api testNode(id: String): NodeTestResult @native
 api nodeControl(nodeId: String, command: String, args: [String]): ControlResult @native
+api setNodeVerbosity(nodeId: String, level: Int): ControlResult @native
+api syncAllZonesToNode(nodeId: String): ControlResult @native
 api listNodeZoneStatuses(nodeId: String, zone: String?): [NodeZoneStatus] @native
 api listTsigKeys(nodeId: String): [TsigKey] @native
 api manageTsig(input: ManageTsigInput): ControlResult @native
@@ -445,6 +471,7 @@ api listRevisions(zoneId: String, limit: Int?): [ZoneRevision] @native
 api rollbackRevision(zoneId: String, revisionId: String): ZoneDetail @native
 api listAuditLogs(zoneId: String?, limit: Int?): [AuditLogEntry] @native
 api getAnalytics(zoneId: String?, range: String?): AnalyticsReport @native
+api listQueryLogs(zoneName: String?, limit: Int?): QueryLogReport @native
 
 // --- Real-time WebSocket Subscription ---
 api watchSyncStatus(zoneId: String?): SyncUpdate @stream @native

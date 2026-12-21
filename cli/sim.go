@@ -13,7 +13,7 @@ import (
 )
 
 func newSimNSDCmd() *cobra.Command {
-	var controlAddr, dnsAddr, primaryAddr, certDir, tsigName, tsigSecret, zonesDir string
+	var controlAddr, dnsAddr, primaryAddr, metricsAddr, dnstapTarget, certDir, tsigName, tsigSecret, zonesDir string
 	cmd := &cobra.Command{
 		Use:   "sim-nsd",
 		Short: "Run a local TLS 1.3 NSDCT1 + authoritative DNS NSD protocol simulator for testing/demo",
@@ -32,19 +32,21 @@ func newSimNSDCmd() *cobra.Command {
 				_ = os.WriteFile(filepath.Join(certDir, "nsd_control.key"), certs.ClientKeyPEM, 0o600)
 			}
 			sim, err := nsdsim.Start(nsdsim.Config{
-				ControlAddr: controlAddr,
-				DNSAddr:     dnsAddr,
-				PrimaryAddr: primaryAddr,
-				TSIGKeyName: tsigName,
-				TSIGSecret:  tsigSecret,
-				ZonesDir:    zonesDir,
-				Certs:       certs,
+				ControlAddr:  controlAddr,
+				DNSAddr:      dnsAddr,
+				PrimaryAddr:  primaryAddr,
+				MetricsAddr:  metricsAddr,
+				DnstapTarget: dnstapTarget,
+				TSIGKeyName:  tsigName,
+				TSIGSecret:   tsigSecret,
+				ZonesDir:     zonesDir,
+				Certs:        certs,
 			})
 			if err != nil {
 				return err
 			}
-			fmt.Printf("NSD simulator listening:\n  NSDCT1 mTLS: %s\n  Auth DNS:    %s\n  Primary XFR: %s\n  Cert Dir:    %s\n",
-				sim.ControlAddr(), sim.DNSAddr(), primaryAddr, certDir)
+			fmt.Printf("NSD simulator listening:\n  NSDCT1 mTLS: %s\n  Auth DNS:    %s\n  Primary XFR: %s\n  Metrics:     %s\n  dnstap:      %s\n  Cert Dir:    %s\n",
+				sim.ControlAddr(), sim.DNSAddr(), primaryAddr, sim.MetricsAddr(), dnstapTarget, certDir)
 
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
@@ -56,6 +58,8 @@ func newSimNSDCmd() *cobra.Command {
 	cmd.Flags().StringVar(&controlAddr, "control-addr", "127.0.0.1:18952", "NSDCT1 mTLS listen address")
 	cmd.Flags().StringVar(&dnsAddr, "dns-addr", "127.0.0.1:15353", "Authoritative UDP/TCP DNS listen address")
 	cmd.Flags().StringVar(&primaryAddr, "primary-addr", "127.0.0.1:5354", "Upstream Hidden Primary address for AXFR/IXFR")
+	cmd.Flags().StringVar(&metricsAddr, "metrics-addr", "", "Optional Prometheus /metrics HTTP listen address")
+	cmd.Flags().StringVar(&dnstapTarget, "dnstap-target", "", "Optional dnstap collector target (Unix socket path or host:port)")
 	cmd.Flags().StringVar(&certDir, "cert-dir", "./data/sim-certs", "Directory to export generated mTLS PEM files")
 	cmd.Flags().StringVar(&tsigName, "tsig-name", "", "Optional TSIG key name for AXFR/IXFR authentication")
 	cmd.Flags().StringVar(&tsigSecret, "tsig-secret", "", "Optional TSIG base64 secret")

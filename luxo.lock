@@ -462,7 +462,7 @@
       }
     },
     "NodeZoneStatus": {
-      "next_id": 17,
+      "next_id": 20,
       "fields": {
         "nodeId": 1,
         "nodeName": 2,
@@ -479,11 +479,17 @@
         "transferStatus": 13,
         "notifyStatus": 14,
         "catalogRole": 15,
-        "catalogMemberId": 16
+        "catalogMemberId": 16,
+        "catalogSerial": 17,
+        "catalogMembers": 18,
+        "catalogInvalid": 19
       },
       "field_types": {
+        "catalogInvalid": "String",
         "catalogMemberId": "String",
+        "catalogMembers": "Int",
         "catalogRole": "String",
+        "catalogSerial": "Int",
         "commitSerial": "Int",
         "commitSince": "String",
         "nodeId": "String",
@@ -498,6 +504,50 @@
         "transferStatus": "String",
         "waitStatus": "String",
         "zone": "String"
+      }
+    },
+    "QueryLogEntry": {
+      "next_id": 10,
+      "fields": {
+        "timestamp": 1,
+        "identity": 2,
+        "messageType": 3,
+        "protocol": 4,
+        "clientIp": 5,
+        "qname": 6,
+        "qtype": 7,
+        "rcode": 8,
+        "responseBytes": 9
+      },
+      "field_types": {
+        "clientIp": "String",
+        "identity": "String",
+        "messageType": "String",
+        "protocol": "String",
+        "qname": "String",
+        "qtype": "String",
+        "rcode": "String",
+        "responseBytes": "Int",
+        "timestamp": "String"
+      }
+    },
+    "QueryLogReport": {
+      "next_id": 7,
+      "fields": {
+        "enabled": 1,
+        "listenAddr": 2,
+        "totalBuffered": 3,
+        "entries": 4,
+        "topDomains": 5,
+        "topClients": 6
+      },
+      "field_types": {
+        "enabled": "Boolean",
+        "entries": "[QueryLogEntry]",
+        "listenAddr": "String",
+        "topClients": "[AnalyticsBucket]",
+        "topDomains": "[AnalyticsBucket]",
+        "totalBuffered": "Int"
       }
     },
     "RecordListResult": {
@@ -1038,6 +1088,19 @@
       "return_type": "[NodeInfo]",
       "contract": true
     },
+    "listQueryLogs": {
+      "id": 38,
+      "params": {
+        "limit": 2,
+        "zoneName": 1
+      },
+      "param_types": {
+        "limit": "Int?",
+        "zoneName": "String?"
+      },
+      "return_type": "QueryLogReport",
+      "contract": true
+    },
     "listRecords": {
       "id": 18,
       "params": {
@@ -1188,6 +1251,30 @@
         "input": "SaveNodeInput"
       },
       "return_type": "NodeInfo",
+      "contract": true
+    },
+    "setNodeVerbosity": {
+      "id": 36,
+      "params": {
+        "level": 2,
+        "nodeId": 1
+      },
+      "param_types": {
+        "level": "Int",
+        "nodeId": "String"
+      },
+      "return_type": "ControlResult",
+      "contract": true
+    },
+    "syncAllZonesToNode": {
+      "id": 37,
+      "params": {
+        "nodeId": 1
+      },
+      "param_types": {
+        "nodeId": "String"
+      },
+      "return_type": "ControlResult",
       "contract": true
     },
     "syncZone": {

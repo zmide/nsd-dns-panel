@@ -25,6 +25,7 @@ import {
 	SELECT,
 	systemInfo,
 	t,
+	zones,
 	type CookieSecretState,
 	type NodeInfo,
 	type NodeZoneStatus,
@@ -38,6 +39,7 @@ export default defineComponent({
 		const showModal = ref(false);
 		const savingNode = ref(false);
 		const testingId = ref('');
+		const syncingAllId = ref('');
 		const selectedNodeId = ref('');
 		const opsTab = ref<'zones' | 'tsig' | 'cookie'>('zones');
 
@@ -245,6 +247,47 @@ export default defineComponent({
 				await refreshOverview();
 			} catch (err) {
 				notify(errorMessage(err), true);
+			}
+		}
+
+		async function syncAllZones(n: NodeInfo) {
+			syncingAllId.value = n.id;
+			try {
+				const res = await client.syncAllZonesToNode({ nodeId: n.id, $select: SELECT.controlResult });
+				if (!res.ok) {
+					notify(res.error || t('批量同步失败', 'Bulk sync failed'), true);
+				} else {
+					notify(t(`${n.name}：${res.output || '已同步全部域名'}`, `${n.name}: ${res.output || 'Synced all domains'}`));
+				}
+				await refreshOverview();
+				if (selectedNode.value?.id === n.id) void loadSelectedOps();
+			} catch (err) {
+				notify(errorMessage(err), true);
+			} finally {
+				syncingAllId.value = '';
+			}
+		}
+
+		async function changeVerbosity(level: number) {
+			const node = selectedNode.value;
+			if (!node) return;
+			opsLoading.value = true;
+			try {
+				const res = await client.setNodeVerbosity({
+					nodeId: node.id,
+					level: BigInt(level),
+					$select: SELECT.controlResult,
+				});
+				if (!res.ok) {
+					notify(res.error || t('设置日志级别失败', 'Failed to update log level'), true);
+				} else {
+					notify(t(`已将 ${node.name} 日志级别调整为 ${level}`, `Log level set to ${level} on ${node.name}`));
+					await refreshOverview();
+				}
+			} catch (err) {
+				notify(errorMessage(err), true);
+			} finally {
+				opsLoading.value = false;
 			}
 		}
 
@@ -457,6 +500,15 @@ export default defineComponent({
 														<Button
 															variant="outline"
 															size="xs"
+															loading={syncingAllId.value === n.id}
+															onClick={() => void syncAllZones(n)}
+														>
+															<RefreshCw size={12} />
+															{t('同步全部域名', 'Sync All')}
+														</Button>
+														<Button
+															variant="outline"
+															size="xs"
 															loading={testingId.value === n.id}
 															onClick={() => void testNodeConn(n)}
 														>
@@ -520,18 +572,36 @@ export default defineComponent({
 
 							{opsTab.value === 'zones' && (
 								<div class={p.panelBody}>
-									<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-										{quickActions.map((act) => (
-											<Button
-												key={act.cmd}
-												variant="outline"
-												size="xs"
+									<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+										<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+											{quickActions.map((act) => (
+												<Button
+													key={act.cmd}
+													variant="outline"
+													size="xs"
+													disabled={opsLoading.value}
+													onClick={() => void runControl(act.cmd)}
+												>
+													{act.label()}
+												</Button>
+											))}
+										</div>
+										<div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--cf-muted)' }}>
+											<span>{t('日志级别', 'Log Level')}</span>
+											<select
+												class={p.select}
+												style={{ height: '28px', fontSize: '12px' }}
 												disabled={opsLoading.value}
-												onClick={() => void runControl(act.cmd)}
+												value={Number(node.verbosity)}
+												onChange={(e) => void changeVerbosity(Number((e.target as HTMLSelectElement).value))}
 											>
-												{act.label()}
-											</Button>
-										))}
+												{[0, 1, 2, 3, 4, 5].map((lvl) => (
+													<option key={lvl} value={lvl}>
+														Level {lvl}
+													</option>
+												))}
+											</select>
+										</div>
 									</div>
 
 									{controlOutput.value && (
@@ -573,7 +643,20 @@ export default defineComponent({
 															</td>
 															<td class={p.mono}>{String(zs.servedSerial)}</td>
 															<td class={p.mono}>{String(zs.commitSerial)}</td>
-															<td class={p.mono}>{zs.catalogRole || '-'}</td>
+															<td class={p.mono}>
+																{zs.catalogInvalid ? (
+																	<span class={p.pillErr} title={zs.catalogInvalid}>
+																		{t('目录异常', 'Invalid')}: {zs.catalogInvalid}
+																	</span>
+																) : zs.catalogRole ? (
+																	<span>
+																		{zs.catalogRole}
+																		{Number(zs.catalogMembers) > 0 ? ` (${String(zs.catalogMembers)})` : ''}
+																	</span>
+																) : (
+																	'-'
+																)}
+															</td>
 														</tr>
 													))
 												)}
@@ -616,12 +699,35 @@ export default defineComponent({
 												onInput={(e) => (tsigForm.secret = (e.target as HTMLInputElement).value)}
 											/>
 										</div>
-										<div style={{ display: 'flex', gap: '6px' }}>
+										<div class={p.field}>
+											<label>{t('关联域名 (可选)', 'Associate Domain (Optional)')}</label>
+											<select
+												class={p.select}
+												value={tsigForm.zone}
+												onChange={(e) => (tsigForm.zone = (e.target as HTMLSelectElement).value)}
+											>
+												<option value="">{t('选择域名…', 'Select domain…')}</option>
+												{zones.value.map((z) => (
+													<option key={z.id} value={z.name}>
+														{z.name}
+													</option>
+												))}
+											</select>
+										</div>
+										<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
 											<Button size="sm" disabled={opsLoading.value} onClick={() => void submitTsig('add')}>
-												{t('添加运行时 TSIG', 'Add TSIG')}
+												{t('添加密钥', 'Add Key')}
 											</Button>
 											<Button variant="outline" size="sm" disabled={opsLoading.value} onClick={() => void submitTsig('update')}>
 												{t('更新', 'Update')}
+											</Button>
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={opsLoading.value || !tsigForm.name.trim() || !tsigForm.zone.trim()}
+												onClick={() => void submitTsig('assoc')}
+											>
+												{t('关联到域名', 'Associate Domain')}
 											</Button>
 										</div>
 									</div>
@@ -827,6 +933,15 @@ export default defineComponent({
 												placeholder="default"
 												value={nodeForm.defaultPattern}
 												onInput={(e) => (nodeForm.defaultPattern = (e.target as HTMLInputElement).value)}
+											/>
+										</div>
+										<div class={p.field}>
+											<label>{t('监控指标地址 (可选)', 'Metrics URL (Optional)')}</label>
+											<input
+												class={[p.input, p.mono]}
+												placeholder="http://127.0.0.1:9153/metrics"
+												value={nodeForm.metricsUrl}
+												onInput={(e) => (nodeForm.metricsUrl = (e.target as HTMLInputElement).value)}
 											/>
 										</div>
 									</div>

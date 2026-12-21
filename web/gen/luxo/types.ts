@@ -3679,6 +3679,9 @@ export interface NodeZoneStatus<Selection extends boolean = false> {
   transferStatus: true extends Selection ? Selected<string> : string
   notifyStatus: true extends Selection ? Selected<string> : string
   catalogRole: true extends Selection ? Selected<string> : string
+  catalogSerial: true extends Selection ? Selected<bigint> : bigint
+  catalogMembers: true extends Selection ? Selected<bigint> : bigint
+  catalogInvalid: true extends Selection ? Selected<string> : string
   catalogMemberId: true extends Selection ? Selected<string> : string
 }
 
@@ -3779,6 +3782,21 @@ function decodeJSONNodeZoneStatus$value(data: { [key: string]: unknown }, requir
     if (data['catalogRole'] == null) throw new TypeError('NodeZoneStatus.catalogRole cannot be null')
     obj['catalogRole'] = stringFromJSON(data['catalogRole'])
   }
+  if (Object.prototype.hasOwnProperty.call(data, 'catalogSerial')) {
+    hasField = true
+    if (data['catalogSerial'] == null) throw new TypeError('NodeZoneStatus.catalogSerial cannot be null')
+    obj['catalogSerial'] = int64FromJSON(data['catalogSerial'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'catalogMembers')) {
+    hasField = true
+    if (data['catalogMembers'] == null) throw new TypeError('NodeZoneStatus.catalogMembers cannot be null')
+    obj['catalogMembers'] = int64FromJSON(data['catalogMembers'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'catalogInvalid')) {
+    hasField = true
+    if (data['catalogInvalid'] == null) throw new TypeError('NodeZoneStatus.catalogInvalid cannot be null')
+    obj['catalogInvalid'] = stringFromJSON(data['catalogInvalid'])
+  }
   if (Object.prototype.hasOwnProperty.call(data, 'catalogMemberId')) {
     hasField = true
     if (data['catalogMemberId'] == null) throw new TypeError('NodeZoneStatus.catalogMemberId cannot be null')
@@ -3813,6 +3831,9 @@ function decodeNodeZoneStatus$value(dec: Decoder, depth: number): NodeZoneStatus
       case 13: obj['transferStatus'] = dec.readString(); break
       case 14: obj['notifyStatus'] = dec.readString(); break
       case 15: obj['catalogRole'] = dec.readString(); break
+      case 17: obj['catalogSerial'] = dec.readInt(); break
+      case 18: obj['catalogMembers'] = dec.readInt(); break
+      case 19: obj['catalogInvalid'] = dec.readString(); break
       case 16: obj['catalogMemberId'] = dec.readString(); break
       default: throw new Error(`unknown NodeZoneStatus field ID ${dec.fieldID}`)
     }
@@ -3843,6 +3864,9 @@ function decodeColumnarNodeZoneStatus$value(data: Uint8Array, depth: number): No
   let _transferStatus: string[] | undefined
   let _notifyStatus: string[] | undefined
   let _catalogRole: string[] | undefined
+  let _catalogSerial: bigint[] | undefined
+  let _catalogMembers: bigint[] | undefined
+  let _catalogInvalid: string[] | undefined
   let _catalogMemberId: string[] | undefined
   while (r.nextColumn()) {
     switch (r.fieldID) {
@@ -3861,13 +3885,16 @@ function decodeColumnarNodeZoneStatus$value(data: Uint8Array, depth: number): No
       case 13: _transferStatus = r.readColumnString(); break
       case 14: _notifyStatus = r.readColumnString(); break
       case 15: _catalogRole = r.readColumnString(); break
+      case 17: _catalogSerial = r.readColumnInt(); break
+      case 18: _catalogMembers = r.readColumnInt(); break
+      case 19: _catalogInvalid = r.readColumnString(); break
       case 16: _catalogMemberId = r.readColumnString(); break
       default: throw new Error(`unknown NodeZoneStatus column ID ${r.fieldID}`)
     }
   }
   if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing NodeZoneStatus columnar response data')
   const items: NodeZoneStatus<true>[] = new Array(r.count)
-  if (_nodeId !== undefined && _nodeName !== undefined && _zone !== undefined && _pattern !== undefined && _state !== undefined && _role !== undefined && _servedSerial !== undefined && _servedSince !== undefined && _commitSerial !== undefined && _commitSince !== undefined && _notifiedSerial !== undefined && _waitStatus !== undefined && _transferStatus !== undefined && _notifyStatus !== undefined && _catalogRole !== undefined && _catalogMemberId !== undefined) {
+  if (_nodeId !== undefined && _nodeName !== undefined && _zone !== undefined && _pattern !== undefined && _state !== undefined && _role !== undefined && _servedSerial !== undefined && _servedSince !== undefined && _commitSerial !== undefined && _commitSince !== undefined && _notifiedSerial !== undefined && _waitStatus !== undefined && _transferStatus !== undefined && _notifyStatus !== undefined && _catalogRole !== undefined && _catalogSerial !== undefined && _catalogMembers !== undefined && _catalogInvalid !== undefined && _catalogMemberId !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         nodeId: _nodeId[i],
@@ -3885,6 +3912,9 @@ function decodeColumnarNodeZoneStatus$value(data: Uint8Array, depth: number): No
         transferStatus: _transferStatus[i],
         notifyStatus: _notifyStatus[i],
         catalogRole: _catalogRole[i],
+        catalogSerial: _catalogSerial[i],
+        catalogMembers: _catalogMembers[i],
+        catalogInvalid: _catalogInvalid[i],
         catalogMemberId: _catalogMemberId[i],
       } as unknown as NodeZoneStatus<true>
     }
@@ -3906,6 +3936,9 @@ function decodeColumnarNodeZoneStatus$value(data: Uint8Array, depth: number): No
       if (_transferStatus !== undefined) obj['transferStatus'] = _transferStatus[i]
       if (_notifyStatus !== undefined) obj['notifyStatus'] = _notifyStatus[i]
       if (_catalogRole !== undefined) obj['catalogRole'] = _catalogRole[i]
+      if (_catalogSerial !== undefined) obj['catalogSerial'] = _catalogSerial[i]
+      if (_catalogMembers !== undefined) obj['catalogMembers'] = _catalogMembers[i]
+      if (_catalogInvalid !== undefined) obj['catalogInvalid'] = _catalogInvalid[i]
       if (_catalogMemberId !== undefined) obj['catalogMemberId'] = _catalogMemberId[i]
       items[i] = obj as unknown as NodeZoneStatus<true>
     }
@@ -3930,6 +3963,9 @@ export function decodePaginatedNodeZoneStatus(data: Uint8Array): Page<NodeZoneSt
   let _transferStatus: string[] | undefined
   let _notifyStatus: string[] | undefined
   let _catalogRole: string[] | undefined
+  let _catalogSerial: bigint[] | undefined
+  let _catalogMembers: bigint[] | undefined
+  let _catalogInvalid: string[] | undefined
   let _catalogMemberId: string[] | undefined
   while (r.nextColumn()) {
     switch (r.fieldID) {
@@ -3948,13 +3984,16 @@ export function decodePaginatedNodeZoneStatus(data: Uint8Array): Page<NodeZoneSt
       case 13: _transferStatus = r.readColumnString(); break
       case 14: _notifyStatus = r.readColumnString(); break
       case 15: _catalogRole = r.readColumnString(); break
+      case 17: _catalogSerial = r.readColumnInt(); break
+      case 18: _catalogMembers = r.readColumnInt(); break
+      case 19: _catalogInvalid = r.readColumnString(); break
       case 16: _catalogMemberId = r.readColumnString(); break
       default: throw new Error(`unknown NodeZoneStatus column ID ${r.fieldID}`)
     }
   }
   if (r.error) throw new Error(r.error)
   const items: NodeZoneStatus<true>[] = new Array(r.count)
-  if (_nodeId !== undefined && _nodeName !== undefined && _zone !== undefined && _pattern !== undefined && _state !== undefined && _role !== undefined && _servedSerial !== undefined && _servedSince !== undefined && _commitSerial !== undefined && _commitSince !== undefined && _notifiedSerial !== undefined && _waitStatus !== undefined && _transferStatus !== undefined && _notifyStatus !== undefined && _catalogRole !== undefined && _catalogMemberId !== undefined) {
+  if (_nodeId !== undefined && _nodeName !== undefined && _zone !== undefined && _pattern !== undefined && _state !== undefined && _role !== undefined && _servedSerial !== undefined && _servedSince !== undefined && _commitSerial !== undefined && _commitSince !== undefined && _notifiedSerial !== undefined && _waitStatus !== undefined && _transferStatus !== undefined && _notifyStatus !== undefined && _catalogRole !== undefined && _catalogSerial !== undefined && _catalogMembers !== undefined && _catalogInvalid !== undefined && _catalogMemberId !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         nodeId: _nodeId[i],
@@ -3972,6 +4011,9 @@ export function decodePaginatedNodeZoneStatus(data: Uint8Array): Page<NodeZoneSt
         transferStatus: _transferStatus[i],
         notifyStatus: _notifyStatus[i],
         catalogRole: _catalogRole[i],
+        catalogSerial: _catalogSerial[i],
+        catalogMembers: _catalogMembers[i],
+        catalogInvalid: _catalogInvalid[i],
         catalogMemberId: _catalogMemberId[i],
       } as unknown as NodeZoneStatus<true>
     }
@@ -3993,6 +4035,9 @@ export function decodePaginatedNodeZoneStatus(data: Uint8Array): Page<NodeZoneSt
       if (_transferStatus !== undefined) obj['transferStatus'] = _transferStatus[i]
       if (_notifyStatus !== undefined) obj['notifyStatus'] = _notifyStatus[i]
       if (_catalogRole !== undefined) obj['catalogRole'] = _catalogRole[i]
+      if (_catalogSerial !== undefined) obj['catalogSerial'] = _catalogSerial[i]
+      if (_catalogMembers !== undefined) obj['catalogMembers'] = _catalogMembers[i]
+      if (_catalogInvalid !== undefined) obj['catalogInvalid'] = _catalogInvalid[i]
       if (_catalogMemberId !== undefined) obj['catalogMemberId'] = _catalogMemberId[i]
       items[i] = obj as unknown as NodeZoneStatus<true>
     }
@@ -4001,6 +4046,469 @@ export function decodePaginatedNodeZoneStatus(data: Uint8Array): Page<NodeZoneSt
   const page = r.readSvarint()
   const pageSize = r.readSvarint()
   if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing NodeZoneStatus pagination data')
+  return { items, total, page, pageSize }
+}
+
+export interface QueryLogEntry<Selection extends boolean = false> {
+  timestamp: true extends Selection ? Selected<string> : string
+  identity: true extends Selection ? Selected<string> : string
+  messageType: true extends Selection ? Selected<string> : string
+  protocol: true extends Selection ? Selected<string> : string
+  clientIp: true extends Selection ? Selected<string> : string
+  qname: true extends Selection ? Selected<string> : string
+  qtype: true extends Selection ? Selected<string> : string
+  rcode: true extends Selection ? Selected<string> : string
+  responseBytes: true extends Selection ? Selected<bigint> : bigint
+}
+
+export function decodeJSONQueryLogEntry(data: { [key: string]: unknown }): QueryLogEntry<true> {
+  return decodeJSONQueryLogEntry$value(data, false, 1)
+}
+
+export function decodeJSONQueryLogEntry$list(data: unknown): QueryLogEntry<true>[] {
+  return decodeJSONQueryLogEntry$items(data, 1)
+}
+
+function decodeJSONQueryLogEntry$items(data: unknown, depth: number): QueryLogEntry<true>[] {
+  if (!Array.isArray(data)) throw new TypeError('QueryLogEntry list must be an array')
+  const items = new Array<QueryLogEntry<true>>(data.length)
+  for (let i = 0; i < items.length; i++) {
+    items[i] = decodeJSONQueryLogEntry$value(data[i] as { [key: string]: unknown }, true, depth)
+  }
+  return items
+}
+
+function decodeJSONQueryLogEntry$value(data: { [key: string]: unknown }, requireField: boolean, depth: number): QueryLogEntry<true> {
+  if (depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  if (requireField && (data === null || typeof data !== 'object' || Array.isArray(data))) throw new TypeError('QueryLogEntry list item must be an object')
+  const obj = {} as QueryLogEntry<true>
+  let hasField = false
+  if (Object.prototype.hasOwnProperty.call(data, 'timestamp')) {
+    hasField = true
+    if (data['timestamp'] == null) throw new TypeError('QueryLogEntry.timestamp cannot be null')
+    obj['timestamp'] = stringFromJSON(data['timestamp'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'identity')) {
+    hasField = true
+    if (data['identity'] == null) throw new TypeError('QueryLogEntry.identity cannot be null')
+    obj['identity'] = stringFromJSON(data['identity'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'messageType')) {
+    hasField = true
+    if (data['messageType'] == null) throw new TypeError('QueryLogEntry.messageType cannot be null')
+    obj['messageType'] = stringFromJSON(data['messageType'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'protocol')) {
+    hasField = true
+    if (data['protocol'] == null) throw new TypeError('QueryLogEntry.protocol cannot be null')
+    obj['protocol'] = stringFromJSON(data['protocol'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'clientIp')) {
+    hasField = true
+    if (data['clientIp'] == null) throw new TypeError('QueryLogEntry.clientIp cannot be null')
+    obj['clientIp'] = stringFromJSON(data['clientIp'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'qname')) {
+    hasField = true
+    if (data['qname'] == null) throw new TypeError('QueryLogEntry.qname cannot be null')
+    obj['qname'] = stringFromJSON(data['qname'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'qtype')) {
+    hasField = true
+    if (data['qtype'] == null) throw new TypeError('QueryLogEntry.qtype cannot be null')
+    obj['qtype'] = stringFromJSON(data['qtype'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'rcode')) {
+    hasField = true
+    if (data['rcode'] == null) throw new TypeError('QueryLogEntry.rcode cannot be null')
+    obj['rcode'] = stringFromJSON(data['rcode'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'responseBytes')) {
+    hasField = true
+    if (data['responseBytes'] == null) throw new TypeError('QueryLogEntry.responseBytes cannot be null')
+    obj['responseBytes'] = int64FromJSON(data['responseBytes'])
+  }
+  if (requireField && !hasField) throw new TypeError('QueryLogEntry list item requires at least one Schema field')
+  return obj
+}
+
+export function decodeQueryLogEntry(dec: Decoder): QueryLogEntry<true> {
+  return decodeQueryLogEntry$value(dec, 1)
+}
+
+function decodeQueryLogEntry$value(dec: Decoder, depth: number): QueryLogEntry<true> {
+  if (depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  const obj: { [key: string]: unknown } = {}
+  dec.skipArenaHeader()
+  while (dec.nextField()) {
+    switch (dec.fieldID) {
+      case 1: obj['timestamp'] = dec.readString(); break
+      case 2: obj['identity'] = dec.readString(); break
+      case 3: obj['messageType'] = dec.readString(); break
+      case 4: obj['protocol'] = dec.readString(); break
+      case 5: obj['clientIp'] = dec.readString(); break
+      case 6: obj['qname'] = dec.readString(); break
+      case 7: obj['qtype'] = dec.readString(); break
+      case 8: obj['rcode'] = dec.readString(); break
+      case 9: obj['responseBytes'] = dec.readInt(); break
+      default: throw new Error(`unknown QueryLogEntry field ID ${dec.fieldID}`)
+    }
+  }
+  if (dec.error !== null || dec.remaining !== 0) throw new Error(dec.error ?? 'trailing QueryLogEntry response data')
+  return obj as unknown as QueryLogEntry<true>
+}
+
+export function decodeColumnarQueryLogEntry(data: Uint8Array): QueryLogEntry<true>[] {
+  return decodeColumnarQueryLogEntry$value(data, 1)
+}
+
+function decodeColumnarQueryLogEntry$value(data: Uint8Array, depth: number): QueryLogEntry<true>[] {
+  const r = new ColumnarDecoder(data)
+  if (r.count !== 0 && depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  let _timestamp: string[] | undefined
+  let _identity: string[] | undefined
+  let _messageType: string[] | undefined
+  let _protocol: string[] | undefined
+  let _clientIp: string[] | undefined
+  let _qname: string[] | undefined
+  let _qtype: string[] | undefined
+  let _rcode: string[] | undefined
+  let _responseBytes: bigint[] | undefined
+  while (r.nextColumn()) {
+    switch (r.fieldID) {
+      case 1: _timestamp = r.readColumnString(); break
+      case 2: _identity = r.readColumnString(); break
+      case 3: _messageType = r.readColumnString(); break
+      case 4: _protocol = r.readColumnString(); break
+      case 5: _clientIp = r.readColumnString(); break
+      case 6: _qname = r.readColumnString(); break
+      case 7: _qtype = r.readColumnString(); break
+      case 8: _rcode = r.readColumnString(); break
+      case 9: _responseBytes = r.readColumnInt(); break
+      default: throw new Error(`unknown QueryLogEntry column ID ${r.fieldID}`)
+    }
+  }
+  if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing QueryLogEntry columnar response data')
+  const items: QueryLogEntry<true>[] = new Array(r.count)
+  if (_timestamp !== undefined && _identity !== undefined && _messageType !== undefined && _protocol !== undefined && _clientIp !== undefined && _qname !== undefined && _qtype !== undefined && _rcode !== undefined && _responseBytes !== undefined) {
+    for (let i = 0; i < r.count; i++) {
+      items[i] = {
+        timestamp: _timestamp[i],
+        identity: _identity[i],
+        messageType: _messageType[i],
+        protocol: _protocol[i],
+        clientIp: _clientIp[i],
+        qname: _qname[i],
+        qtype: _qtype[i],
+        rcode: _rcode[i],
+        responseBytes: _responseBytes[i],
+      } as unknown as QueryLogEntry<true>
+    }
+  } else {
+    for (let i = 0; i < r.count; i++) {
+      const obj: { [key: string]: unknown } = {}
+      if (_timestamp !== undefined) obj['timestamp'] = _timestamp[i]
+      if (_identity !== undefined) obj['identity'] = _identity[i]
+      if (_messageType !== undefined) obj['messageType'] = _messageType[i]
+      if (_protocol !== undefined) obj['protocol'] = _protocol[i]
+      if (_clientIp !== undefined) obj['clientIp'] = _clientIp[i]
+      if (_qname !== undefined) obj['qname'] = _qname[i]
+      if (_qtype !== undefined) obj['qtype'] = _qtype[i]
+      if (_rcode !== undefined) obj['rcode'] = _rcode[i]
+      if (_responseBytes !== undefined) obj['responseBytes'] = _responseBytes[i]
+      items[i] = obj as unknown as QueryLogEntry<true>
+    }
+  }
+  return items
+}
+
+export function decodePaginatedQueryLogEntry(data: Uint8Array): Page<QueryLogEntry<true>> {
+  const r = new ColumnarDecoder(data)
+  let _timestamp: string[] | undefined
+  let _identity: string[] | undefined
+  let _messageType: string[] | undefined
+  let _protocol: string[] | undefined
+  let _clientIp: string[] | undefined
+  let _qname: string[] | undefined
+  let _qtype: string[] | undefined
+  let _rcode: string[] | undefined
+  let _responseBytes: bigint[] | undefined
+  while (r.nextColumn()) {
+    switch (r.fieldID) {
+      case 1: _timestamp = r.readColumnString(); break
+      case 2: _identity = r.readColumnString(); break
+      case 3: _messageType = r.readColumnString(); break
+      case 4: _protocol = r.readColumnString(); break
+      case 5: _clientIp = r.readColumnString(); break
+      case 6: _qname = r.readColumnString(); break
+      case 7: _qtype = r.readColumnString(); break
+      case 8: _rcode = r.readColumnString(); break
+      case 9: _responseBytes = r.readColumnInt(); break
+      default: throw new Error(`unknown QueryLogEntry column ID ${r.fieldID}`)
+    }
+  }
+  if (r.error) throw new Error(r.error)
+  const items: QueryLogEntry<true>[] = new Array(r.count)
+  if (_timestamp !== undefined && _identity !== undefined && _messageType !== undefined && _protocol !== undefined && _clientIp !== undefined && _qname !== undefined && _qtype !== undefined && _rcode !== undefined && _responseBytes !== undefined) {
+    for (let i = 0; i < r.count; i++) {
+      items[i] = {
+        timestamp: _timestamp[i],
+        identity: _identity[i],
+        messageType: _messageType[i],
+        protocol: _protocol[i],
+        clientIp: _clientIp[i],
+        qname: _qname[i],
+        qtype: _qtype[i],
+        rcode: _rcode[i],
+        responseBytes: _responseBytes[i],
+      } as unknown as QueryLogEntry<true>
+    }
+  } else {
+    for (let i = 0; i < r.count; i++) {
+      const obj: { [key: string]: unknown } = {}
+      if (_timestamp !== undefined) obj['timestamp'] = _timestamp[i]
+      if (_identity !== undefined) obj['identity'] = _identity[i]
+      if (_messageType !== undefined) obj['messageType'] = _messageType[i]
+      if (_protocol !== undefined) obj['protocol'] = _protocol[i]
+      if (_clientIp !== undefined) obj['clientIp'] = _clientIp[i]
+      if (_qname !== undefined) obj['qname'] = _qname[i]
+      if (_qtype !== undefined) obj['qtype'] = _qtype[i]
+      if (_rcode !== undefined) obj['rcode'] = _rcode[i]
+      if (_responseBytes !== undefined) obj['responseBytes'] = _responseBytes[i]
+      items[i] = obj as unknown as QueryLogEntry<true>
+    }
+  }
+  const total = r.readSvarint()
+  const page = r.readSvarint()
+  const pageSize = r.readSvarint()
+  if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing QueryLogEntry pagination data')
+  return { items, total, page, pageSize }
+}
+
+export interface QueryLogReport<Selection extends boolean = false> {
+  enabled: true extends Selection ? Selected<boolean> : boolean
+  listenAddr: true extends Selection ? Selected<string> : string
+  totalBuffered: true extends Selection ? Selected<bigint> : bigint
+  entries: true extends Selection ? Selected<QueryLogEntry<Selection>[]> : QueryLogEntry<Selection>[]
+  topDomains: true extends Selection ? Selected<AnalyticsBucket<Selection>[]> : AnalyticsBucket<Selection>[]
+  topClients: true extends Selection ? Selected<AnalyticsBucket<Selection>[]> : AnalyticsBucket<Selection>[]
+}
+
+export function decodeJSONQueryLogReport(data: { [key: string]: unknown }): QueryLogReport<true> {
+  return decodeJSONQueryLogReport$value(data, false, 1)
+}
+
+export function decodeJSONQueryLogReport$list(data: unknown): QueryLogReport<true>[] {
+  return decodeJSONQueryLogReport$items(data, 1)
+}
+
+function decodeJSONQueryLogReport$items(data: unknown, depth: number): QueryLogReport<true>[] {
+  if (!Array.isArray(data)) throw new TypeError('QueryLogReport list must be an array')
+  const items = new Array<QueryLogReport<true>>(data.length)
+  for (let i = 0; i < items.length; i++) {
+    items[i] = decodeJSONQueryLogReport$value(data[i] as { [key: string]: unknown }, true, depth)
+  }
+  return items
+}
+
+function decodeJSONQueryLogReport$value(data: { [key: string]: unknown }, requireField: boolean, depth: number): QueryLogReport<true> {
+  if (depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  if (requireField && (data === null || typeof data !== 'object' || Array.isArray(data))) throw new TypeError('QueryLogReport list item must be an object')
+  const obj = {} as QueryLogReport<true>
+  let hasField = false
+  if (Object.prototype.hasOwnProperty.call(data, 'enabled')) {
+    hasField = true
+    if (data['enabled'] == null) throw new TypeError('QueryLogReport.enabled cannot be null')
+    obj['enabled'] = booleanFromJSON(data['enabled'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'listenAddr')) {
+    hasField = true
+    if (data['listenAddr'] == null) throw new TypeError('QueryLogReport.listenAddr cannot be null')
+    obj['listenAddr'] = stringFromJSON(data['listenAddr'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'totalBuffered')) {
+    hasField = true
+    if (data['totalBuffered'] == null) throw new TypeError('QueryLogReport.totalBuffered cannot be null')
+    obj['totalBuffered'] = int64FromJSON(data['totalBuffered'])
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'entries')) {
+    hasField = true
+    if (data['entries'] == null) throw new TypeError('QueryLogReport.entries cannot be null')
+    obj['entries'] = decodeJSONQueryLogEntry$items(data['entries'], depth + 1)
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'topDomains')) {
+    hasField = true
+    if (data['topDomains'] == null) throw new TypeError('QueryLogReport.topDomains cannot be null')
+    obj['topDomains'] = decodeJSONAnalyticsBucket$items(data['topDomains'], depth + 1)
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'topClients')) {
+    hasField = true
+    if (data['topClients'] == null) throw new TypeError('QueryLogReport.topClients cannot be null')
+    obj['topClients'] = decodeJSONAnalyticsBucket$items(data['topClients'], depth + 1)
+  }
+  if (requireField && !hasField) throw new TypeError('QueryLogReport list item requires at least one Schema field')
+  return obj
+}
+
+export function decodeQueryLogReport(dec: Decoder): QueryLogReport<true> {
+  return decodeQueryLogReport$value(dec, 1)
+}
+
+function decodeQueryLogReport$value(dec: Decoder, depth: number): QueryLogReport<true> {
+  if (depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  const obj: { [key: string]: unknown } = {}
+  dec.skipArenaHeader()
+  while (dec.nextField()) {
+    switch (dec.fieldID) {
+      case 1: obj['enabled'] = dec.readBool(); break
+      case 2: obj['listenAddr'] = dec.readString(); break
+      case 3: obj['totalBuffered'] = dec.readInt(); break
+      case 4: obj['entries'] = decodeColumnarQueryLogEntry$value(dec.readBytes(), depth + 1); break
+      case 5: obj['topDomains'] = decodeColumnarAnalyticsBucket$value(dec.readBytes(), depth + 1); break
+      case 6: obj['topClients'] = decodeColumnarAnalyticsBucket$value(dec.readBytes(), depth + 1); break
+      default: throw new Error(`unknown QueryLogReport field ID ${dec.fieldID}`)
+    }
+  }
+  if (dec.error !== null || dec.remaining !== 0) throw new Error(dec.error ?? 'trailing QueryLogReport response data')
+  return obj as unknown as QueryLogReport<true>
+}
+
+export function decodeColumnarQueryLogReport(data: Uint8Array): QueryLogReport<true>[] {
+  return decodeColumnarQueryLogReport$value(data, 1)
+}
+
+function decodeColumnarQueryLogReport$value(data: Uint8Array, depth: number): QueryLogReport<true>[] {
+  const r = new ColumnarDecoder(data)
+  if (r.count !== 0 && depth > 64) throw new RangeError('model nesting exceeds 64 levels')
+  let _enabled: boolean[] | undefined
+  let _listenAddr: string[] | undefined
+  let _totalBuffered: bigint[] | undefined
+  let _entries: Uint8Array[] | undefined
+  let _topDomains: Uint8Array[] | undefined
+  let _topClients: Uint8Array[] | undefined
+  while (r.nextColumn()) {
+    switch (r.fieldID) {
+      case 1: _enabled = r.readColumnBool(); break
+      case 2: _listenAddr = r.readColumnString(); break
+      case 3: _totalBuffered = r.readColumnInt(); break
+      case 4:
+        if (_entries !== undefined) {
+          for (let i = 0; i < _entries.length; i++) {
+            void (decodeColumnarQueryLogEntry$value(_entries[i], depth + 1))
+          }
+        }
+        _entries = r.readColumnBytes(); break
+      case 5:
+        if (_topDomains !== undefined) {
+          for (let i = 0; i < _topDomains.length; i++) {
+            void (decodeColumnarAnalyticsBucket$value(_topDomains[i], depth + 1))
+          }
+        }
+        _topDomains = r.readColumnBytes(); break
+      case 6:
+        if (_topClients !== undefined) {
+          for (let i = 0; i < _topClients.length; i++) {
+            void (decodeColumnarAnalyticsBucket$value(_topClients[i], depth + 1))
+          }
+        }
+        _topClients = r.readColumnBytes(); break
+      default: throw new Error(`unknown QueryLogReport column ID ${r.fieldID}`)
+    }
+  }
+  if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing QueryLogReport columnar response data')
+  const items: QueryLogReport<true>[] = new Array(r.count)
+  if (_enabled !== undefined && _listenAddr !== undefined && _totalBuffered !== undefined && _entries !== undefined && _topDomains !== undefined && _topClients !== undefined) {
+    for (let i = 0; i < r.count; i++) {
+      items[i] = {
+        enabled: _enabled[i],
+        listenAddr: _listenAddr[i],
+        totalBuffered: _totalBuffered[i],
+        entries: decodeColumnarQueryLogEntry$value(_entries[i], depth + 1),
+        topDomains: decodeColumnarAnalyticsBucket$value(_topDomains[i], depth + 1),
+        topClients: decodeColumnarAnalyticsBucket$value(_topClients[i], depth + 1),
+      } as unknown as QueryLogReport<true>
+    }
+  } else {
+    for (let i = 0; i < r.count; i++) {
+      const obj: { [key: string]: unknown } = {}
+      if (_enabled !== undefined) obj['enabled'] = _enabled[i]
+      if (_listenAddr !== undefined) obj['listenAddr'] = _listenAddr[i]
+      if (_totalBuffered !== undefined) obj['totalBuffered'] = _totalBuffered[i]
+      if (_entries !== undefined) obj['entries'] = decodeColumnarQueryLogEntry$value(_entries[i], depth + 1)
+      if (_topDomains !== undefined) obj['topDomains'] = decodeColumnarAnalyticsBucket$value(_topDomains[i], depth + 1)
+      if (_topClients !== undefined) obj['topClients'] = decodeColumnarAnalyticsBucket$value(_topClients[i], depth + 1)
+      items[i] = obj as unknown as QueryLogReport<true>
+    }
+  }
+  return items
+}
+
+export function decodePaginatedQueryLogReport(data: Uint8Array): Page<QueryLogReport<true>> {
+  const r = new ColumnarDecoder(data)
+  let _enabled: boolean[] | undefined
+  let _listenAddr: string[] | undefined
+  let _totalBuffered: bigint[] | undefined
+  let _entries: Uint8Array[] | undefined
+  let _topDomains: Uint8Array[] | undefined
+  let _topClients: Uint8Array[] | undefined
+  while (r.nextColumn()) {
+    switch (r.fieldID) {
+      case 1: _enabled = r.readColumnBool(); break
+      case 2: _listenAddr = r.readColumnString(); break
+      case 3: _totalBuffered = r.readColumnInt(); break
+      case 4:
+        if (_entries !== undefined) {
+          for (let i = 0; i < _entries.length; i++) {
+            void (decodeColumnarQueryLogEntry$value(_entries[i], 1 + 1))
+          }
+        }
+        _entries = r.readColumnBytes(); break
+      case 5:
+        if (_topDomains !== undefined) {
+          for (let i = 0; i < _topDomains.length; i++) {
+            void (decodeColumnarAnalyticsBucket$value(_topDomains[i], 1 + 1))
+          }
+        }
+        _topDomains = r.readColumnBytes(); break
+      case 6:
+        if (_topClients !== undefined) {
+          for (let i = 0; i < _topClients.length; i++) {
+            void (decodeColumnarAnalyticsBucket$value(_topClients[i], 1 + 1))
+          }
+        }
+        _topClients = r.readColumnBytes(); break
+      default: throw new Error(`unknown QueryLogReport column ID ${r.fieldID}`)
+    }
+  }
+  if (r.error) throw new Error(r.error)
+  const items: QueryLogReport<true>[] = new Array(r.count)
+  if (_enabled !== undefined && _listenAddr !== undefined && _totalBuffered !== undefined && _entries !== undefined && _topDomains !== undefined && _topClients !== undefined) {
+    for (let i = 0; i < r.count; i++) {
+      items[i] = {
+        enabled: _enabled[i],
+        listenAddr: _listenAddr[i],
+        totalBuffered: _totalBuffered[i],
+        entries: decodeColumnarQueryLogEntry$value(_entries[i], 1 + 1),
+        topDomains: decodeColumnarAnalyticsBucket$value(_topDomains[i], 1 + 1),
+        topClients: decodeColumnarAnalyticsBucket$value(_topClients[i], 1 + 1),
+      } as unknown as QueryLogReport<true>
+    }
+  } else {
+    for (let i = 0; i < r.count; i++) {
+      const obj: { [key: string]: unknown } = {}
+      if (_enabled !== undefined) obj['enabled'] = _enabled[i]
+      if (_listenAddr !== undefined) obj['listenAddr'] = _listenAddr[i]
+      if (_totalBuffered !== undefined) obj['totalBuffered'] = _totalBuffered[i]
+      if (_entries !== undefined) obj['entries'] = decodeColumnarQueryLogEntry$value(_entries[i], 1 + 1)
+      if (_topDomains !== undefined) obj['topDomains'] = decodeColumnarAnalyticsBucket$value(_topDomains[i], 1 + 1)
+      if (_topClients !== undefined) obj['topClients'] = decodeColumnarAnalyticsBucket$value(_topClients[i], 1 + 1)
+      items[i] = obj as unknown as QueryLogReport<true>
+    }
+  }
+  const total = r.readSvarint()
+  const page = r.readSvarint()
+  const pageSize = r.readSvarint()
+  if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing QueryLogReport pagination data')
   return { items, total, page, pageSize }
 }
 

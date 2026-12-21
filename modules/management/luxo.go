@@ -78,6 +78,12 @@ func (r *dnsResolver) TestNode(ctx context.Context, id string) (dnsluxo.NodeTest
 func (r *dnsResolver) NodeControl(ctx context.Context, nodeId string, command string, args []string) (dnsluxo.ControlResult, error) {
 	return wrapErr(r.mgr.NodeControl(ctx, nodeId, command, args))
 }
+func (r *dnsResolver) SetNodeVerbosity(ctx context.Context, nodeId string, level int64) (dnsluxo.ControlResult, error) {
+	return wrapErr(r.mgr.SetNodeVerbosity(ctx, nodeId, int(level)))
+}
+func (r *dnsResolver) SyncAllZonesToNode(ctx context.Context, nodeId string) (dnsluxo.ControlResult, error) {
+	return wrapErr(r.mgr.SyncAllZonesToNode(ctx, nodeId))
+}
 func (r *dnsResolver) ListNodeZoneStatuses(ctx context.Context, nodeId string, zone *string) ([]dnsluxo.NodeZoneStatus, error) {
 	return wrapErr(r.mgr.ListNodeZoneStatuses(ctx, nodeId, zone))
 }
@@ -162,6 +168,9 @@ func (r *dnsResolver) ListAuditLogs(ctx context.Context, zoneId *string, limit *
 }
 func (r *dnsResolver) GetAnalytics(ctx context.Context, zoneId *string, rng *string) (dnsluxo.AnalyticsReport, error) {
 	return wrapErr(r.mgr.GetAnalytics(ctx, zoneId, rng))
+}
+func (r *dnsResolver) ListQueryLogs(ctx context.Context, zoneName *string, limit *int64) (dnsluxo.QueryLogReport, error) {
+	return wrapErr(r.mgr.ListQueryLogs(ctx, zoneName, limit))
 }
 
 // HandleWatchSyncStatus streams real-time zone sync events over Luxo WebSocket (/luvia).

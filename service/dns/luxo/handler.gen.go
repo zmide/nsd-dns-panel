@@ -140,6 +140,44 @@ func handleNodeControl(app *App) api.HandlerFunc {
 	}
 }
 
+func handleSetNodeVerbosity(app *App) api.HandlerFunc {
+	return func(ctx context.Context, req *api.Request) error {
+		nodeId, err := req.ParamString("nodeId")
+		if err != nil {
+			return err
+		}
+		level, err := req.ParamInt("level")
+		if err != nil {
+			return err
+		}
+		result, err := app.Resolver.SetNodeVerbosity(ctx, nodeId, level)
+		if err != nil {
+			return err
+		}
+		if err := result.WriteLuxo(req.Buf, req.FieldMask); err != nil {
+			return err
+		}
+		return nil
+	}
+}
+
+func handleSyncAllZonesToNode(app *App) api.HandlerFunc {
+	return func(ctx context.Context, req *api.Request) error {
+		nodeId, err := req.ParamString("nodeId")
+		if err != nil {
+			return err
+		}
+		result, err := app.Resolver.SyncAllZonesToNode(ctx, nodeId)
+		if err != nil {
+			return err
+		}
+		if err := result.WriteLuxo(req.Buf, req.FieldMask); err != nil {
+			return err
+		}
+		return nil
+	}
+}
+
 func handleListNodeZoneStatuses(app *App) api.HandlerFunc {
 	return func(ctx context.Context, req *api.Request) error {
 		nodeId, err := req.ParamString("nodeId")
@@ -891,6 +929,39 @@ func handleGetAnalytics(app *App) api.HandlerFunc {
 	}
 }
 
+func handleListQueryLogs(app *App) api.HandlerFunc {
+	return func(ctx context.Context, req *api.Request) error {
+		var zoneName *string
+		if req.ParamIsNull("zoneName") {
+			zoneName = nil
+		} else {
+			_valueZoneName, err := req.ParamString("zoneName")
+			if err != nil {
+				return err
+			}
+			zoneName = &_valueZoneName
+		}
+		var limit *int64
+		if req.ParamIsNull("limit") {
+			limit = nil
+		} else {
+			_valueLimit, err := req.ParamInt("limit")
+			if err != nil {
+				return err
+			}
+			limit = &_valueLimit
+		}
+		result, err := app.Resolver.ListQueryLogs(ctx, zoneName, limit)
+		if err != nil {
+			return err
+		}
+		if err := result.WriteLuxo(req.Buf, req.FieldMask); err != nil {
+			return err
+		}
+		return nil
+	}
+}
+
 // MaxRelationDepth bounds relation loading; configure it before serving requests.
 var MaxRelationDepth = 5
 
@@ -939,6 +1010,25 @@ func RegisterHandlers(router *api.Router, app *App) error {
 		{Name: "nodeId", Type: "String", FieldID: 1},
 		{Name: "command", Type: "String", FieldID: 2},
 		{Name: "args", Type: "String", FieldID: 3, IsList: true},
+	}); err != nil {
+		return err
+	}
+	router.HandleLocal("setNodeVerbosity", handleSetNodeVerbosity(app))
+	if err := router.Registry.Register("setNodeVerbosity", 36); err != nil {
+		return err
+	}
+	if err := router.Registry.RegisterParams("setNodeVerbosity", []api.ParamMeta{
+		{Name: "nodeId", Type: "String", FieldID: 1},
+		{Name: "level", Type: "Int", FieldID: 2},
+	}); err != nil {
+		return err
+	}
+	router.HandleLocal("syncAllZonesToNode", handleSyncAllZonesToNode(app))
+	if err := router.Registry.Register("syncAllZonesToNode", 37); err != nil {
+		return err
+	}
+	if err := router.Registry.RegisterParams("syncAllZonesToNode", []api.ParamMeta{
+		{Name: "nodeId", Type: "String", FieldID: 1},
 	}); err != nil {
 		return err
 	}
@@ -1207,6 +1297,16 @@ func RegisterHandlers(router *api.Router, app *App) error {
 	if err := router.Registry.RegisterParams("getAnalytics", []api.ParamMeta{
 		{Name: "zoneId", Type: "String", FieldID: 1, Nullable: true},
 		{Name: "range", Type: "String", FieldID: 2, Nullable: true},
+	}); err != nil {
+		return err
+	}
+	router.HandleLocal("listQueryLogs", handleListQueryLogs(app))
+	if err := router.Registry.Register("listQueryLogs", 38); err != nil {
+		return err
+	}
+	if err := router.Registry.RegisterParams("listQueryLogs", []api.ParamMeta{
+		{Name: "zoneName", Type: "String", FieldID: 1, Nullable: true},
+		{Name: "limit", Type: "Int", FieldID: 2, Nullable: true},
 	}); err != nil {
 		return err
 	}

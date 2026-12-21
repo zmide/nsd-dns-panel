@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -27,6 +28,7 @@ import (
 	"github.com/miekg/dns"
 	"github.com/zmide/nsd-dns-panel/pkg/dnszone"
 	"github.com/zmide/nsd-dns-panel/pkg/nsdctl"
+	"github.com/zmide/nsd-dns-panel/pkg/nsdctl/dnstap"
 )
 
 // CertBundle holds freshly generated NSD-compatible mTLS certificates
@@ -101,25 +103,30 @@ type simZone struct {
 
 // Config configures a protocol-faithful NSD simulator instance.
 type Config struct {
-	ControlAddr string
-	DNSAddr     string
-	PrimaryAddr string // Upstream Hidden Primary for AXFR/IXFR
-	TSIGKeyName string
-	TSIGSecret  string
-	ZonesDir    string
-	Certs       *CertBundle
+	ControlAddr  string
+	DNSAddr      string
+	PrimaryAddr  string // Upstream Hidden Primary for AXFR/IXFR
+	MetricsAddr  string // Optional Prometheus HTTP /metrics listen addr
+	DnstapTarget string // Optional dnstap collector target (Unix socket or host:port)
+	TSIGKeyName  string
+	TSIGSecret   string
+	ZonesDir     string
+	Certs        *CertBundle
 }
 
 // Simulator is a live NSD protocol simulator for end-to-end testing and demos.
 type Simulator struct {
-	cfg       Config
-	bootTime  time.Time
-	ctrlLn    net.Listener
-	udpSrv    *dns.Server
-	tcpSrv    *dns.Server
-	ctrlAddr  string
-	dnsAddr   string
-	active    atomic.Int32
+	cfg         Config
+	bootTime    time.Time
+	ctrlLn      net.Listener
+	udpSrv      *dns.Server
+	tcpSrv      *dns.Server
+	metricsSrv  *http.Server
+	metricsAddr string
+	dtEmitter   *dnstap.Emitter
+	ctrlAddr    string
+	dnsAddr     string
+	active      atomic.Int32
 
 	mu            sync.RWMutex
 	verbosity     int
@@ -201,6 +208,24 @@ func Start(cfg Config) (*Simulator, error) {
 		}
 	}
 
+	if cfg.DnstapTarget != "" {
+		sim.dtEmitter = dnstap.NewEmitter(cfg.DnstapTarget)
+	}
+	if cfg.MetricsAddr != "" {
+		mln, err := net.Listen("tcp", cfg.MetricsAddr)
+		if err != nil {
+			_ = ctrlLn.Close()
+			_ = tcpLn.Close()
+			_ = udpPC.Close()
+			return nil, fmt.Errorf("nsdsim metrics listen: %w", err)
+		}
+		sim.metricsAddr = mln.Addr().String()
+		mux := http.NewServeMux()
+		mux.HandleFunc("/metrics", sim.handleMetricsHTTP)
+		sim.metricsSrv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+		go func(srv *http.Server, ln net.Listener) { _ = srv.Serve(ln) }(sim.metricsSrv, mln)
+	}
+
 	tcpReady := make(chan struct{})
 	udpReady := make(chan struct{})
 	sim.tcpSrv = &dns.Server{Listener: tcpLn, Handler: dns.HandlerFunc(sim.handleDNS), NotifyStartedFunc: func() { close(tcpReady) }}
@@ -216,10 +241,17 @@ func Start(cfg Config) (*Simulator, error) {
 
 func (s *Simulator) ControlAddr() string { return s.ctrlAddr }
 func (s *Simulator) DNSAddr() string     { return s.dnsAddr }
+func (s *Simulator) MetricsAddr() string { return s.metricsAddr }
 func (s *Simulator) Certs() *CertBundle  { return s.cfg.Certs }
 
 func (s *Simulator) Stop(ctx context.Context) {
 	_ = s.ctrlLn.Close()
+	if s.metricsSrv != nil {
+		_ = s.metricsSrv.Shutdown(ctx)
+	}
+	if s.dtEmitter != nil {
+		_ = s.dtEmitter.Close()
+	}
 	if s.tcpSrv != nil {
 		_ = s.tcpSrv.ShutdownContext(ctx)
 	}
@@ -349,6 +381,63 @@ func (s *Simulator) handleControlConn(conn net.Conn) {
 		}
 		s.mu.Unlock()
 		_, _ = fmt.Fprint(conn, "ok\n")
+	case "addzones":
+		added := 0
+		for {
+			l, rerr := br.ReadString('\n')
+			if rerr != nil {
+				break
+			}
+			l = strings.TrimRight(l, "\r\n")
+			if strings.HasPrefix(l, "\x04") {
+				break
+			}
+			parts := strings.Fields(l)
+			if len(parts) < 2 {
+				_, _ = fmt.Fprintf(conn, "error for input line '%s'\n", l)
+				continue
+			}
+			zn := dnszone.NormalizeZoneName(parts[0])
+			pat := parts[1]
+			role := "secondary"
+			if strings.Contains(strings.ToLower(pat), "primary") || strings.Contains(strings.ToLower(pat), "master") {
+				role = "primary"
+			}
+			s.mu.Lock()
+			if _, exists := s.zones[zn]; !exists {
+				s.zones[zn] = &simZone{name: zn, pattern: pat, role: role, qtypes: make(map[string]uint64), rcodes: make(map[string]uint64)}
+			}
+			s.mu.Unlock()
+			_, _ = fmt.Fprintf(conn, "added: %s %s\n", zn, pat)
+			added++
+		}
+		_, _ = fmt.Fprintf(conn, "added %d zones\n", added)
+	case "delzones":
+		deleted := 0
+		for {
+			l, rerr := br.ReadString('\n')
+			if rerr != nil {
+				break
+			}
+			l = strings.TrimRight(l, "\r\n")
+			if strings.HasPrefix(l, "\x04") {
+				break
+			}
+			zn := dnszone.NormalizeZoneName(strings.TrimSpace(l))
+			s.mu.Lock()
+			_, ok := s.zones[zn]
+			if ok {
+				delete(s.zones, zn)
+			}
+			s.mu.Unlock()
+			if !ok {
+				_, _ = fmt.Fprintf(conn, "warning zone %s not present\n", zn)
+				continue
+			}
+			_, _ = fmt.Fprintf(conn, "removed: %s\n", zn)
+			deleted++
+		}
+		_, _ = fmt.Fprintf(conn, "deleted %d zones\n", deleted)
 	case "transfer", "force_transfer":
 		force := cmd == "force_transfer"
 		if len(args) > 0 {
@@ -784,6 +873,69 @@ func (s *Simulator) handleDNS(w dns.ResponseWriter, r *dns.Msg) {
 	s.mu.Unlock()
 
 	_ = w.WriteMsg(m)
+
+	if s.dtEmitter != nil {
+		proto := "UDP"
+		if w.LocalAddr().Network() == "tcp" {
+			proto = "TCP"
+		}
+		clientIP := ""
+		var clientPort uint32
+		if h, p, err := net.SplitHostPort(w.RemoteAddr().String()); err == nil {
+			clientIP = h
+			var pv int
+			_, _ = fmt.Sscanf(p, "%d", &pv)
+			clientPort = uint32(pv)
+		}
+		_ = s.dtEmitter.Send(context.Background(), dnstap.QueryEvent{
+			Timestamp:   time.Now().UTC(),
+			Identity:    "nsdsim",
+			Version:     "4.11.0-nsdsim",
+			MessageType: "AUTH_RESPONSE",
+			Protocol:    proto,
+			ClientIP:    clientIP,
+			ClientPort:  clientPort,
+		}, m)
+	}
+}
+
+func (s *Simulator) handleMetricsHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	total := s.udpQueries + s.tcpQueries
+	_, _ = fmt.Fprintf(w, "# TYPE nsd_queries_total counter\nnsd_queries_total{server=\"0\"} %d\n", total)
+	for qt, cnt := range s.qtypes {
+		_, _ = fmt.Fprintf(w, "nsd_queries_by_type_total{type=%q} %d\n", qt, cnt)
+	}
+	for rc, cnt := range s.rcodes {
+		_, _ = fmt.Fprintf(w, "nsd_queries_by_rcode_total{rcode=%q} %d\n", rc, cnt)
+	}
+	_, _ = fmt.Fprintf(w, "nsd_queries_by_transport_total{transport=\"udp\"} %d\n", s.udpQueries)
+	_, _ = fmt.Fprintf(w, "nsd_connections_total{transport=\"tcp\"} %d\n", s.tcpQueries)
+	_, _ = fmt.Fprintf(w, "nsd_time_up_seconds_total %.6f\n", time.Since(s.bootTime).Seconds())
+
+	var pri, sec int
+	for _, z := range s.zones {
+		if z.role == "primary" {
+			pri++
+		} else {
+			sec++
+		}
+		_, _ = fmt.Fprintf(w, "nsd_zonestats_queries_total{zone=%q} %d\n", z.name, z.queryCount)
+		for qt, cnt := range z.qtypes {
+			_, _ = fmt.Fprintf(w, "nsd_zonestats_queries_by_type_total{zone=%q,type=%q} %d\n", z.name, qt, cnt)
+		}
+		for rc, cnt := range z.rcodes {
+			_, _ = fmt.Fprintf(w, "nsd_zonestats_queries_by_rcode_total{zone=%q,rcode=%q} %d\n", z.name, rc, cnt)
+		}
+	}
+	_, _ = fmt.Fprintf(w, "nsd_zones_primary %d\nnsd_zones_secondary %d\n", pri, sec)
 }
 
 func (s *Simulator) findZoneLocked(qname string) *simZone {

@@ -537,7 +537,7 @@ func (v *NodeZoneStatus) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [16][]byte
+	var fields [19][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "nodeId":
@@ -600,9 +600,21 @@ func (v *NodeZoneStatus) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[14]
 			fields[14] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "catalogMemberId":
+		case "catalogSerial":
 			previous := fields[15]
 			fields[15] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "catalogMembers":
+			previous := fields[16]
+			fields[16] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "catalogInvalid":
+			previous := fields[17]
+			fields[17] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "catalogMemberId":
+			previous := fields[18]
+			fields[18] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("NodeZoneStatus: unknown field %q", name)
@@ -656,7 +668,16 @@ func (v *NodeZoneStatus) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadField(fields[14], &out.CatalogRole, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("NodeZoneStatus.catalogRole: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[15], &out.CatalogMemberId, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[15], &out.CatalogSerial, jsonutil.ParseInt64); err != nil {
+		return fmt.Errorf("NodeZoneStatus.catalogSerial: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[16], &out.CatalogMembers, jsonutil.ParseInt64); err != nil {
+		return fmt.Errorf("NodeZoneStatus.catalogMembers: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[17], &out.CatalogInvalid, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("NodeZoneStatus.catalogInvalid: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[18], &out.CatalogMemberId, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("NodeZoneStatus.catalogMemberId: %w", err)
 	}
 	*v = out
@@ -3894,6 +3915,268 @@ func (*AnalyticsReport) checkJSONInputDepth(reader *jsonutil.DepthReader, depth 
 }
 
 // ReadJSONInput decodes a complete input into independently owned fields.
+func (v *QueryLogEntry) ReadJSONInput(raw []byte) error {
+	return v.readJSONInputDepth(raw, 1)
+}
+
+func (v *QueryLogEntry) readJSONInputDepth(raw []byte, depth int) error {
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	var fields [9][]byte
+	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
+		switch string(name) {
+		case "timestamp":
+			previous := fields[0]
+			fields[0] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "identity":
+			previous := fields[1]
+			fields[1] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "messageType":
+			previous := fields[2]
+			fields[2] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "protocol":
+			previous := fields[3]
+			fields[3] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "clientIp":
+			previous := fields[4]
+			fields[4] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "qname":
+			previous := fields[5]
+			fields[5] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "qtype":
+			previous := fields[6]
+			fields[6] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "rcode":
+			previous := fields[7]
+			fields[7] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "responseBytes":
+			previous := fields[8]
+			fields[8] = value
+			return jsonutil.CheckJSONDepth(previous)
+		default:
+			return fmt.Errorf("QueryLogEntry: unknown field %q", name)
+		}
+	}); err != nil {
+		return err
+	}
+	var out QueryLogEntry
+	if err := jsonutil.ReadField(fields[0], &out.Timestamp, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.timestamp: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[1], &out.Identity, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.identity: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[2], &out.MessageType, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.messageType: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[3], &out.Protocol, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.protocol: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[4], &out.ClientIp, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.clientIp: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[5], &out.Qname, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.qname: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[6], &out.Qtype, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.qtype: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[7], &out.Rcode, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogEntry.rcode: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[8], &out.ResponseBytes, jsonutil.ParseInt64); err != nil {
+		return fmt.Errorf("QueryLogEntry.responseBytes: %w", err)
+	}
+	*v = out
+	return nil
+}
+
+// ReadJSONInputQueryLogEntryList decodes an owned, bounded input list.
+func ReadJSONInputQueryLogEntryList(raw []byte) ([]QueryLogEntry, error) {
+	return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (QueryLogEntry, error) {
+		var value QueryLogEntry
+		err := value.ReadJSONInput(item)
+		return value, err
+	})
+}
+
+func (*QueryLogEntry) checkJSONInputDepth(reader *jsonutil.DepthReader, depth int) error {
+	if reader.Kind() != '{' {
+		return reader.JSON()
+	}
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	return reader.Object(func(name []byte) error {
+		switch string(name) {
+		default:
+			return reader.JSON()
+		}
+	})
+}
+
+// ReadJSONInput decodes a complete input into independently owned fields.
+func (v *QueryLogReport) ReadJSONInput(raw []byte) error {
+	return v.readJSONInputDepth(raw, 1)
+}
+
+func (v *QueryLogReport) readJSONInputDepth(raw []byte, depth int) error {
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	var fields [6][]byte
+	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
+		switch string(name) {
+		case "enabled":
+			previous := fields[0]
+			fields[0] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "listenAddr":
+			previous := fields[1]
+			fields[1] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "totalBuffered":
+			previous := fields[2]
+			fields[2] = value
+			return jsonutil.CheckJSONDepth(previous)
+		case "entries":
+			previous := fields[3]
+			fields[3] = value
+			if previous == nil {
+				return nil
+			}
+			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
+				return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+					return (*QueryLogEntry)(nil).checkJSONInputDepth(reader, depth+1)
+				})
+			})
+		case "topDomains":
+			previous := fields[4]
+			fields[4] = value
+			if previous == nil {
+				return nil
+			}
+			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
+				return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+					return (*AnalyticsBucket)(nil).checkJSONInputDepth(reader, depth+1)
+				})
+			})
+		case "topClients":
+			previous := fields[5]
+			fields[5] = value
+			if previous == nil {
+				return nil
+			}
+			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
+				return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+					return (*AnalyticsBucket)(nil).checkJSONInputDepth(reader, depth+1)
+				})
+			})
+		default:
+			return fmt.Errorf("QueryLogReport: unknown field %q", name)
+		}
+	}); err != nil {
+		return err
+	}
+	var out QueryLogReport
+	if err := jsonutil.ReadField(fields[0], &out.Enabled, jsonutil.ParseBool); err != nil {
+		return fmt.Errorf("QueryLogReport.enabled: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[1], &out.ListenAddr, jsonutil.ParseString); err != nil {
+		return fmt.Errorf("QueryLogReport.listenAddr: %w", err)
+	}
+	if err := jsonutil.ReadField(fields[2], &out.TotalBuffered, jsonutil.ParseInt64); err != nil {
+		return fmt.Errorf("QueryLogReport.totalBuffered: %w", err)
+	}
+	if raw := fields[3]; raw != nil {
+		value, err := func() ([]QueryLogEntry, error) {
+			return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (QueryLogEntry, error) {
+				var value QueryLogEntry
+				err := value.readJSONInputDepth(item, depth+1)
+				return value, err
+			})
+		}()
+		if err != nil {
+			return fmt.Errorf("QueryLogReport.entries: %w", err)
+		}
+		out.Entries = value
+	}
+	if raw := fields[4]; raw != nil {
+		value, err := func() ([]AnalyticsBucket, error) {
+			return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (AnalyticsBucket, error) {
+				var value AnalyticsBucket
+				err := value.readJSONInputDepth(item, depth+1)
+				return value, err
+			})
+		}()
+		if err != nil {
+			return fmt.Errorf("QueryLogReport.topDomains: %w", err)
+		}
+		out.TopDomains = value
+	}
+	if raw := fields[5]; raw != nil {
+		value, err := func() ([]AnalyticsBucket, error) {
+			return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (AnalyticsBucket, error) {
+				var value AnalyticsBucket
+				err := value.readJSONInputDepth(item, depth+1)
+				return value, err
+			})
+		}()
+		if err != nil {
+			return fmt.Errorf("QueryLogReport.topClients: %w", err)
+		}
+		out.TopClients = value
+	}
+	*v = out
+	return nil
+}
+
+// ReadJSONInputQueryLogReportList decodes an owned, bounded input list.
+func ReadJSONInputQueryLogReportList(raw []byte) ([]QueryLogReport, error) {
+	return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (QueryLogReport, error) {
+		var value QueryLogReport
+		err := value.ReadJSONInput(item)
+		return value, err
+	})
+}
+
+func (*QueryLogReport) checkJSONInputDepth(reader *jsonutil.DepthReader, depth int) error {
+	if reader.Kind() != '{' {
+		return reader.JSON()
+	}
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	return reader.Object(func(name []byte) error {
+		switch string(name) {
+		case "entries":
+			return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+				return (*QueryLogEntry)(nil).checkJSONInputDepth(reader, depth+1)
+			})
+		case "topDomains":
+			return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+				return (*AnalyticsBucket)(nil).checkJSONInputDepth(reader, depth+1)
+			})
+		case "topClients":
+			return reader.List(codec.MaxArrayElements, func(reader *jsonutil.DepthReader) error {
+				return (*AnalyticsBucket)(nil).checkJSONInputDepth(reader, depth+1)
+			})
+		default:
+			return reader.JSON()
+		}
+	})
+}
+
+// ReadJSONInput decodes a complete input into independently owned fields.
 func (v *SyncUpdate) ReadJSONInput(raw []byte) error {
 	return v.readJSONInputDepth(raw, 1)
 }
@@ -5894,6 +6177,9 @@ func (n NodeZoneStatus) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth 
 	if codec.FieldMaskHas(mask, 15) {
 		_arenaLen += len(n.CatalogRole)
 	}
+	if codec.FieldMaskHas(mask, 19) {
+		_arenaLen += len(n.CatalogInvalid)
+	}
 	if codec.FieldMaskHas(mask, 16) {
 		_arenaLen += len(n.CatalogMemberId)
 	}
@@ -5982,6 +6268,20 @@ func (n NodeZoneStatus) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth 
 			return err
 		}
 	}
+	if codec.FieldMaskHas(mask, 17) {
+		buf.AppendByte(17)
+		buf.WriteLuxoInt(n.CatalogSerial)
+	}
+	if codec.FieldMaskHas(mask, 18) {
+		buf.AppendByte(18)
+		buf.WriteLuxoInt(n.CatalogMembers)
+	}
+	if codec.FieldMaskHas(mask, 19) {
+		buf.AppendByte(19)
+		if err := buf.WriteLuxoString(n.CatalogInvalid); err != nil {
+			return err
+		}
+	}
 	if codec.FieldMaskHas(mask, 16) {
 		buf.AppendByte(16)
 		if err := buf.WriteLuxoString(n.CatalogMemberId); err != nil {
@@ -6040,6 +6340,12 @@ func (n *NodeZoneStatus) readLuxoDepth(dec *codec.Decoder, depth int) {
 			n.NotifyStatus = dec.ReadStringArena(_arena, &_arenaOff)
 		case 15:
 			n.CatalogRole = dec.ReadStringArena(_arena, &_arenaOff)
+		case 17:
+			n.CatalogSerial = dec.ReadInt()
+		case 18:
+			n.CatalogMembers = dec.ReadInt()
+		case 19:
+			n.CatalogInvalid = dec.ReadStringArena(_arena, &_arenaOff)
 		case 16:
 			n.CatalogMemberId = dec.ReadStringArena(_arena, &_arenaOff)
 		default:
@@ -6181,6 +6487,27 @@ func readColumnarNodeZoneStatusDepth(data []byte, depth int) ([]NodeZoneStatus, 
 					break
 				}
 				items[_row].CatalogRole = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 17:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].CatalogSerial = dec.ReadInt()
+			}
+		case 18:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].CatalogMembers = dec.ReadInt()
+			}
+		case 19:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].CatalogInvalid = dec.ReadStringArena(_arena, &_arenaOff)
 			}
 		case 16:
 			for _row := range items {
@@ -6349,6 +6676,28 @@ func writeColumnarNodeZoneStatusDepth(buf *api.ResponseBuf, items []NodeZoneStat
 		buf.AppendByte(15)
 		for _row := range items {
 			v := items[_row].CatalogRole
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 17) {
+		buf.AppendByte(17)
+		for _row := range items {
+			buf.WriteLuxoInt(items[_row].CatalogSerial)
+		}
+	}
+	if codec.FieldMaskHas(mask, 18) {
+		buf.AppendByte(18)
+		for _row := range items {
+			buf.WriteLuxoInt(items[_row].CatalogMembers)
+		}
+	}
+	if codec.FieldMaskHas(mask, 19) {
+		buf.AppendByte(19)
+		for _row := range items {
+			v := items[_row].CatalogInvalid
 			if err := buf.WriteLuxoString(v); err != nil {
 				return err
 			}
@@ -15843,6 +16192,718 @@ func writeColumnarAnalyticsReportDepth(buf *api.ResponseBuf, items []AnalyticsRe
 		for _row := range items {
 			_frame := buf.BeginMessage()
 			if err := writeColumnarAnalyticsBucketDepth(buf, items[_row].Rcodes, _childMask14, depth+1); err != nil {
+				return err
+			}
+			buf.EndMessage(_frame)
+		}
+	}
+	if len(buf.B) == _columnStart {
+		return codec.ErrEmptyColumnarProjection
+	}
+	buf.B = append(buf.B, 0)
+	buf.EndArenaHeader(_arenaMark, _arenaSize)
+	return nil
+}
+
+// WriteLuxo writes QueryLogEntry as Luxo binary directly to buf.
+func (q QueryLogEntry) WriteLuxo(buf *api.ResponseBuf, mask []byte) error {
+	return q.writeLuxoDepth(buf, mask, 1)
+}
+
+func (q QueryLogEntry) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int) error {
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	mask = codec.SelectionMaskFields(mask)
+	var _arenaLen int
+	if codec.FieldMaskHas(mask, 1) {
+		_arenaLen += len(q.Timestamp)
+	}
+	if codec.FieldMaskHas(mask, 2) {
+		_arenaLen += len(q.Identity)
+	}
+	if codec.FieldMaskHas(mask, 3) {
+		_arenaLen += len(q.MessageType)
+	}
+	if codec.FieldMaskHas(mask, 4) {
+		_arenaLen += len(q.Protocol)
+	}
+	if codec.FieldMaskHas(mask, 5) {
+		_arenaLen += len(q.ClientIp)
+	}
+	if codec.FieldMaskHas(mask, 6) {
+		_arenaLen += len(q.Qname)
+	}
+	if codec.FieldMaskHas(mask, 7) {
+		_arenaLen += len(q.Qtype)
+	}
+	if codec.FieldMaskHas(mask, 8) {
+		_arenaLen += len(q.Rcode)
+	}
+	buf.WriteLuxoVarint(uint64(_arenaLen))
+	if codec.FieldMaskHas(mask, 1) {
+		buf.AppendByte(1)
+		if err := buf.WriteLuxoString(q.Timestamp); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 2) {
+		buf.AppendByte(2)
+		if err := buf.WriteLuxoString(q.Identity); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 3) {
+		buf.AppendByte(3)
+		if err := buf.WriteLuxoString(q.MessageType); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 4) {
+		buf.AppendByte(4)
+		if err := buf.WriteLuxoString(q.Protocol); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 5) {
+		buf.AppendByte(5)
+		if err := buf.WriteLuxoString(q.ClientIp); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 6) {
+		buf.AppendByte(6)
+		if err := buf.WriteLuxoString(q.Qname); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 7) {
+		buf.AppendByte(7)
+		if err := buf.WriteLuxoString(q.Qtype); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 8) {
+		buf.AppendByte(8)
+		if err := buf.WriteLuxoString(q.Rcode); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 9) {
+		buf.AppendByte(9)
+		buf.WriteLuxoInt(q.ResponseBytes)
+	}
+	buf.B = append(buf.B, 0x00)
+	return nil
+}
+
+// ReadLuxo decodes QueryLogEntry from Luxo binary format.
+func (q *QueryLogEntry) ReadLuxo(dec *codec.Decoder) {
+	q.readLuxoDepth(dec, 1)
+}
+
+func (q *QueryLogEntry) readLuxoDepth(dec *codec.Decoder, depth int) {
+	if depth > codec.MaxModelDepth {
+		dec.Fail(codec.ErrModelDepth)
+		return
+	}
+	_arenaSize := dec.ReadArenaSize()
+	var _arena []byte
+	var _arenaOff int
+	if _arenaSize > 0 {
+		_arena = make([]byte, _arenaSize)
+	}
+	for dec.NextField() {
+		switch dec.FieldID() {
+		case 1:
+			q.Timestamp = dec.ReadStringArena(_arena, &_arenaOff)
+		case 2:
+			q.Identity = dec.ReadStringArena(_arena, &_arenaOff)
+		case 3:
+			q.MessageType = dec.ReadStringArena(_arena, &_arenaOff)
+		case 4:
+			q.Protocol = dec.ReadStringArena(_arena, &_arenaOff)
+		case 5:
+			q.ClientIp = dec.ReadStringArena(_arena, &_arenaOff)
+		case 6:
+			q.Qname = dec.ReadStringArena(_arena, &_arenaOff)
+		case 7:
+			q.Qtype = dec.ReadStringArena(_arena, &_arenaOff)
+		case 8:
+			q.Rcode = dec.ReadStringArena(_arena, &_arenaOff)
+		case 9:
+			q.ResponseBytes = dec.ReadInt()
+		default:
+			dec.SkipField()
+		}
+	}
+}
+
+// ReadLuxoInput reads an input with the same scalar-only layout.
+func (v *QueryLogEntry) ReadLuxoInput(dec *codec.Decoder) { v.ReadLuxo(dec) }
+
+func (v *QueryLogEntry) readLuxoInputDepth(dec *codec.Decoder, depth int) {
+	v.readLuxoDepth(dec, depth)
+}
+
+// ReadColumnarQueryLogEntry reads a complete columnar response.
+func ReadColumnarQueryLogEntry(data []byte) ([]QueryLogEntry, error) {
+	return readColumnarQueryLogEntryDepth(data, 1)
+}
+
+func readColumnarQueryLogEntryDepth(data []byte, depth int) ([]QueryLogEntry, error) {
+	r := codec.NewColumnarReader(data)
+	if r.Err() != nil {
+		return nil, r.Err()
+	}
+	if r.Count() > 0 && depth > codec.MaxModelDepth {
+		return nil, codec.ErrModelDepth
+	}
+	dec := codec.NewDecoder(data[r.Offset():])
+	items := make([]QueryLogEntry, r.Count())
+	var _arena []byte
+	var _arenaOff int
+	if r.ArenaSize() > 0 {
+		_arena = make([]byte, r.ArenaSize())
+	}
+	for dec.NextField() {
+		switch dec.FieldID() {
+		case 1:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Timestamp = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 2:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Identity = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 3:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].MessageType = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 4:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Protocol = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 5:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].ClientIp = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 6:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Qname = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 7:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Qtype = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 8:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Rcode = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 9:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].ResponseBytes = dec.ReadInt()
+			}
+		default:
+			dec.SkipField()
+		}
+	}
+	if err := dec.Finish(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// WriteColumnarQueryLogEntry appends columnar values directly to the response buffer.
+func WriteColumnarQueryLogEntry(buf *api.ResponseBuf, items []QueryLogEntry, mask []byte) error {
+	return writeColumnarQueryLogEntryDepth(buf, items, mask, 1)
+}
+
+func writeColumnarQueryLogEntryDepth(buf *api.ResponseBuf, items []QueryLogEntry, mask []byte, depth int) error {
+	if len(items) == 0 {
+		buf.B = append(buf.B, 0, 0, 0)
+		return nil
+	}
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	mask = codec.SelectionMaskFields(mask)
+	buf.WriteLuxoVarint(uint64(len(items)))
+	_arenaMark := buf.BeginArenaHeader()
+	var _arenaSize int
+	_columnStart := len(buf.B)
+	if codec.FieldMaskHas(mask, 1) {
+		buf.AppendByte(1)
+		for _row := range items {
+			v := items[_row].Timestamp
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 2) {
+		buf.AppendByte(2)
+		for _row := range items {
+			v := items[_row].Identity
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 3) {
+		buf.AppendByte(3)
+		for _row := range items {
+			v := items[_row].MessageType
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 4) {
+		buf.AppendByte(4)
+		for _row := range items {
+			v := items[_row].Protocol
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 5) {
+		buf.AppendByte(5)
+		for _row := range items {
+			v := items[_row].ClientIp
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 6) {
+		buf.AppendByte(6)
+		for _row := range items {
+			v := items[_row].Qname
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 7) {
+		buf.AppendByte(7)
+		for _row := range items {
+			v := items[_row].Qtype
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 8) {
+		buf.AppendByte(8)
+		for _row := range items {
+			v := items[_row].Rcode
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 9) {
+		buf.AppendByte(9)
+		for _row := range items {
+			buf.WriteLuxoInt(items[_row].ResponseBytes)
+		}
+	}
+	if len(buf.B) == _columnStart {
+		return codec.ErrEmptyColumnarProjection
+	}
+	buf.B = append(buf.B, 0)
+	buf.EndArenaHeader(_arenaMark, _arenaSize)
+	return nil
+}
+
+// WriteLuxo writes QueryLogReport as Luxo binary directly to buf.
+func (q QueryLogReport) WriteLuxo(buf *api.ResponseBuf, mask []byte) error {
+	return q.writeLuxoDepth(buf, mask, 1)
+}
+
+func (q QueryLogReport) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int) error {
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	selectionMask := mask
+	mask = codec.SelectionMaskFields(mask)
+	var _arenaLen int
+	if codec.FieldMaskHas(mask, 2) {
+		_arenaLen += len(q.ListenAddr)
+	}
+	buf.WriteLuxoVarint(uint64(_arenaLen))
+	if codec.FieldMaskHas(mask, 1) {
+		buf.AppendByte(1)
+		buf.WriteLuxoBool(q.Enabled)
+	}
+	if codec.FieldMaskHas(mask, 2) {
+		buf.AppendByte(2)
+		if err := buf.WriteLuxoString(q.ListenAddr); err != nil {
+			return err
+		}
+	}
+	if codec.FieldMaskHas(mask, 3) {
+		buf.AppendByte(3)
+		buf.WriteLuxoInt(q.TotalBuffered)
+	}
+	if codec.FieldMaskHas(mask, 4) {
+		_childMask4, _ := codec.SelectionMaskNested(selectionMask, 4)
+		buf.AppendByte(4)
+		_frame4 := buf.BeginMessage()
+		if err := writeColumnarQueryLogEntryDepth(buf, q.Entries, _childMask4, depth+1); err != nil {
+			return err
+		}
+		buf.EndMessage(_frame4)
+	}
+	if codec.FieldMaskHas(mask, 5) {
+		_childMask5, _ := codec.SelectionMaskNested(selectionMask, 5)
+		buf.AppendByte(5)
+		_frame5 := buf.BeginMessage()
+		if err := writeColumnarAnalyticsBucketDepth(buf, q.TopDomains, _childMask5, depth+1); err != nil {
+			return err
+		}
+		buf.EndMessage(_frame5)
+	}
+	if codec.FieldMaskHas(mask, 6) {
+		_childMask6, _ := codec.SelectionMaskNested(selectionMask, 6)
+		buf.AppendByte(6)
+		_frame6 := buf.BeginMessage()
+		if err := writeColumnarAnalyticsBucketDepth(buf, q.TopClients, _childMask6, depth+1); err != nil {
+			return err
+		}
+		buf.EndMessage(_frame6)
+	}
+	buf.B = append(buf.B, 0x00)
+	return nil
+}
+
+// ReadLuxo decodes QueryLogReport from Luxo binary format.
+func (q *QueryLogReport) ReadLuxo(dec *codec.Decoder) {
+	q.readLuxoDepth(dec, 1)
+}
+
+func (q *QueryLogReport) readLuxoDepth(dec *codec.Decoder, depth int) {
+	if depth > codec.MaxModelDepth {
+		dec.Fail(codec.ErrModelDepth)
+		return
+	}
+	_arenaSize := dec.ReadArenaSize()
+	var _arena []byte
+	var _arenaOff int
+	if _arenaSize > 0 {
+		_arena = make([]byte, _arenaSize)
+	}
+	for dec.NextField() {
+		switch dec.FieldID() {
+		case 1:
+			q.Enabled = dec.ReadBool()
+		case 2:
+			q.ListenAddr = dec.ReadStringArena(_arena, &_arenaOff)
+		case 3:
+			q.TotalBuffered = dec.ReadInt()
+		case 4:
+			{
+				_raw := dec.ReadBytes()
+				if dec.Err() == nil {
+					_items, _err := readColumnarQueryLogEntryDepth(_raw, depth+1)
+					dec.Fail(_err)
+					q.Entries = _items
+				}
+			}
+		case 5:
+			{
+				_raw := dec.ReadBytes()
+				if dec.Err() == nil {
+					_items, _err := readColumnarAnalyticsBucketDepth(_raw, depth+1)
+					dec.Fail(_err)
+					q.TopDomains = _items
+				}
+			}
+		case 6:
+			{
+				_raw := dec.ReadBytes()
+				if dec.Err() == nil {
+					_items, _err := readColumnarAnalyticsBucketDepth(_raw, depth+1)
+					dec.Fail(_err)
+					q.TopClients = _items
+				}
+			}
+		default:
+			dec.SkipField()
+		}
+	}
+}
+
+// ReadLuxoInput decodes QueryLogReport from Luxo binary format.
+func (q *QueryLogReport) ReadLuxoInput(dec *codec.Decoder) {
+	q.readLuxoInputDepth(dec, 1)
+}
+
+func (q *QueryLogReport) readLuxoInputDepth(dec *codec.Decoder, depth int) {
+	if depth > codec.MaxModelDepth {
+		dec.Fail(codec.ErrModelDepth)
+		return
+	}
+	_arenaSize := dec.ReadArenaSize()
+	var _arena []byte
+	var _arenaOff int
+	if _arenaSize > 0 {
+		_arena = make([]byte, _arenaSize)
+	}
+	for dec.NextField() {
+		switch dec.FieldID() {
+		case 1:
+			q.Enabled = dec.ReadBool()
+		case 2:
+			q.ListenAddr = dec.ReadStringArena(_arena, &_arenaOff)
+		case 3:
+			q.TotalBuffered = dec.ReadInt()
+		case 4:
+			{
+				_n := dec.ReadArrayLength()
+				if dec.CheckElementBytes(_n, 2) {
+					q.Entries = make([]QueryLogEntry, _n)
+					for _index := range q.Entries {
+						if dec.Err() != nil {
+							break
+						}
+						q.Entries[_index].readLuxoInputDepth(dec, depth+1)
+					}
+				}
+			}
+		case 5:
+			{
+				_n := dec.ReadArrayLength()
+				if dec.CheckElementBytes(_n, 2) {
+					q.TopDomains = make([]AnalyticsBucket, _n)
+					for _index := range q.TopDomains {
+						if dec.Err() != nil {
+							break
+						}
+						q.TopDomains[_index].readLuxoInputDepth(dec, depth+1)
+					}
+				}
+			}
+		case 6:
+			{
+				_n := dec.ReadArrayLength()
+				if dec.CheckElementBytes(_n, 2) {
+					q.TopClients = make([]AnalyticsBucket, _n)
+					for _index := range q.TopClients {
+						if dec.Err() != nil {
+							break
+						}
+						q.TopClients[_index].readLuxoInputDepth(dec, depth+1)
+					}
+				}
+			}
+		default:
+			dec.SkipField()
+		}
+	}
+}
+
+// ReadColumnarQueryLogReport reads a complete columnar response.
+func ReadColumnarQueryLogReport(data []byte) ([]QueryLogReport, error) {
+	return readColumnarQueryLogReportDepth(data, 1)
+}
+
+func readColumnarQueryLogReportDepth(data []byte, depth int) ([]QueryLogReport, error) {
+	r := codec.NewColumnarReader(data)
+	if r.Err() != nil {
+		return nil, r.Err()
+	}
+	if r.Count() > 0 && depth > codec.MaxModelDepth {
+		return nil, codec.ErrModelDepth
+	}
+	dec := codec.NewDecoder(data[r.Offset():])
+	items := make([]QueryLogReport, r.Count())
+	var _arena []byte
+	var _arenaOff int
+	if r.ArenaSize() > 0 {
+		_arena = make([]byte, r.ArenaSize())
+	}
+	for dec.NextField() {
+		switch dec.FieldID() {
+		case 1:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].Enabled = dec.ReadBool()
+			}
+		case 2:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].ListenAddr = dec.ReadStringArena(_arena, &_arenaOff)
+			}
+		case 3:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				items[_row].TotalBuffered = dec.ReadInt()
+			}
+		case 4:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				{
+					_raw := dec.ReadBytes()
+					if dec.Err() == nil {
+						_items, _err := readColumnarQueryLogEntryDepth(_raw, depth+1)
+						dec.Fail(_err)
+						items[_row].Entries = _items
+					}
+				}
+			}
+		case 5:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				{
+					_raw := dec.ReadBytes()
+					if dec.Err() == nil {
+						_items, _err := readColumnarAnalyticsBucketDepth(_raw, depth+1)
+						dec.Fail(_err)
+						items[_row].TopDomains = _items
+					}
+				}
+			}
+		case 6:
+			for _row := range items {
+				if dec.Err() != nil {
+					break
+				}
+				{
+					_raw := dec.ReadBytes()
+					if dec.Err() == nil {
+						_items, _err := readColumnarAnalyticsBucketDepth(_raw, depth+1)
+						dec.Fail(_err)
+						items[_row].TopClients = _items
+					}
+				}
+			}
+		default:
+			dec.SkipField()
+		}
+	}
+	if err := dec.Finish(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// WriteColumnarQueryLogReport appends columnar values directly to the response buffer.
+func WriteColumnarQueryLogReport(buf *api.ResponseBuf, items []QueryLogReport, mask []byte) error {
+	return writeColumnarQueryLogReportDepth(buf, items, mask, 1)
+}
+
+func writeColumnarQueryLogReportDepth(buf *api.ResponseBuf, items []QueryLogReport, mask []byte, depth int) error {
+	if len(items) == 0 {
+		buf.B = append(buf.B, 0, 0, 0)
+		return nil
+	}
+	if depth > codec.MaxModelDepth {
+		return codec.ErrModelDepth
+	}
+	selectionMask := mask
+	mask = codec.SelectionMaskFields(mask)
+	buf.WriteLuxoVarint(uint64(len(items)))
+	_arenaMark := buf.BeginArenaHeader()
+	var _arenaSize int
+	_columnStart := len(buf.B)
+	if codec.FieldMaskHas(mask, 1) {
+		buf.AppendByte(1)
+		for _row := range items {
+			buf.WriteLuxoBool(items[_row].Enabled)
+		}
+	}
+	if codec.FieldMaskHas(mask, 2) {
+		buf.AppendByte(2)
+		for _row := range items {
+			v := items[_row].ListenAddr
+			if err := buf.WriteLuxoString(v); err != nil {
+				return err
+			}
+			_arenaSize += len(v)
+		}
+	}
+	if codec.FieldMaskHas(mask, 3) {
+		buf.AppendByte(3)
+		for _row := range items {
+			buf.WriteLuxoInt(items[_row].TotalBuffered)
+		}
+	}
+	if codec.FieldMaskHas(mask, 4) {
+		buf.AppendByte(4)
+		_childMask4, _ := codec.SelectionMaskNested(selectionMask, 4)
+		for _row := range items {
+			_frame := buf.BeginMessage()
+			if err := writeColumnarQueryLogEntryDepth(buf, items[_row].Entries, _childMask4, depth+1); err != nil {
+				return err
+			}
+			buf.EndMessage(_frame)
+		}
+	}
+	if codec.FieldMaskHas(mask, 5) {
+		buf.AppendByte(5)
+		_childMask5, _ := codec.SelectionMaskNested(selectionMask, 5)
+		for _row := range items {
+			_frame := buf.BeginMessage()
+			if err := writeColumnarAnalyticsBucketDepth(buf, items[_row].TopDomains, _childMask5, depth+1); err != nil {
+				return err
+			}
+			buf.EndMessage(_frame)
+		}
+	}
+	if codec.FieldMaskHas(mask, 6) {
+		buf.AppendByte(6)
+		_childMask6, _ := codec.SelectionMaskNested(selectionMask, 6)
+		for _row := range items {
+			_frame := buf.BeginMessage()
+			if err := writeColumnarAnalyticsBucketDepth(buf, items[_row].TopClients, _childMask6, depth+1); err != nil {
 				return err
 			}
 			buf.EndMessage(_frame)
