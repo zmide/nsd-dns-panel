@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/zmide/nsd-dns-panel/pkg/auth"
 )
 
 func (a *App) buildHandler() http.Handler {
@@ -50,7 +52,7 @@ func (a *App) buildHandler() http.Handler {
 	// Embedded Vue 3 SPA static asset handler.
 	if a.StaticFS != nil {
 		fileServer := http.FileServer(http.FS(a.StaticFS))
-		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		mux.Handle("/", a.withAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			clean := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 			if clean == "" {
 				clean = "index.html"
@@ -67,12 +69,12 @@ func (a *App) buildHandler() http.Handler {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(index)
-		})
+		})))
 	} else {
-		mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		mux.Handle("/", a.withAuth(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			_, _ = fmt.Fprintln(w, "nsd-dns-panel API running (build with -tags embedweb for embedded UI, or run Vite dev server)")
-		})
+		})))
 	}
 
 	return mux
@@ -83,6 +85,11 @@ func (a *App) withAuth(next http.Handler) http.Handler {
 		if a.Auth != nil {
 			id, err := a.Auth.Authenticate(r)
 			if err != nil {
+				if ch, ok := a.Auth.(auth.Challenger); ok {
+					if val := strings.TrimSpace(ch.Challenge()); val != "" {
+						w.Header().Set("WWW-Authenticate", val)
+					}
+				}
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}

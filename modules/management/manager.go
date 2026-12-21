@@ -261,6 +261,7 @@ func (m *Manager) StartWorkers() {
 	m.workerWG.Add(1)
 	go func() {
 		defer m.workerWG.Done()
+		m.pollNodesAndAnalytics(ctx)
 		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
 		for {

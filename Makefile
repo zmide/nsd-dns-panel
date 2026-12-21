@@ -2,10 +2,11 @@ export GOWORK := off
 export VERSION := $(or $(value VERSION),$(shell git describe --tags --exact-match HEAD 2>/dev/null),dev)
 LDFLAGS := -s -w -X github.com/zmide/nsd-dns-panel/cli.Version=$${VERSION}
 IMAGE ?= nsd-dns-panel:local
+NSD_VERSION ?= 4.15.4
 AIR_VERSION := v1.67.7
 AIR := .tools/air-$(AIR_VERSION)/air
 
-.PHONY: all generate generate-luxo check-generated install web-build build build-headless docker-build test test-core test-web lint dev dev-api dev-web
+.PHONY: all generate generate-luxo check-generated install web-build build build-headless docker-build docker-up docker-down test test-core test-web lint dev dev-api dev-web
 
 all: build
 
@@ -40,7 +41,13 @@ build-headless:
 	CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o dist/nsd-dns ./cmd/nsd-dns
 
 docker-build:
-	docker build --build-arg VERSION -t "$(IMAGE)" .
+	docker build --build-arg VERSION --build-arg NSD_VERSION="$(NSD_VERSION)" -t "$(IMAGE)" .
+
+docker-up:
+	docker compose up -d --build
+
+docker-down:
+	docker compose down
 
 test:
 	go test -race ./...

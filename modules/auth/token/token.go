@@ -43,6 +43,10 @@ func (t *Token) Validate() error {
 	return nil
 }
 
+func (t *Token) Challenge() string {
+	return `Bearer realm="nsd-dns-panel"`
+}
+
 func (t *Token) Authenticate(r *http.Request) (*auth.Identity, error) {
 	raw := strings.TrimSpace(r.Header.Get("Authorization"))
 	tok, ok := strings.CutPrefix(raw, "Bearer ")

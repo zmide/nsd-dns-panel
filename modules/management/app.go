@@ -50,23 +50,25 @@ type App struct {
 	WorkDir      string            `json:"work_dir,omitempty"`
 	Version      string            `json:"version,omitempty"`
 	DnstapListen string            `json:"dnstap_listen,omitempty"`
-	UI           UIConfig          `json:"ui,omitempty"`
-	Flattening FlatteningConfig  `json:"flattening,omitempty"`
-	AuthRaw    json.RawMessage   `json:"auth,omitempty" nsddns:"namespace=auth inline_key=driver"`
-	StateRaw   json.RawMessage   `json:"state,omitempty" nsddns:"namespace=state inline_key=driver"`
-	SecretsRaw json.RawMessage   `json:"secrets,omitempty" nsddns:"namespace=secrets inline_key=driver"`
-	SyncRaw    json.RawMessage   `json:"sync,omitempty" nsddns:"namespace=sync inline_key=driver"`
-	HooksRaw   []json.RawMessage `json:"hooks,omitempty" nsddns:"namespace=hooks inline_key=driver"`
+	UI           UIConfig              `json:"ui,omitempty"`
+	Flattening   FlatteningConfig      `json:"flattening,omitempty"`
+	Nodes        []NodeBootstrapConfig `json:"nodes,omitempty"`
+	AuthRaw      json.RawMessage       `json:"auth,omitempty" nsddns:"namespace=auth inline_key=driver"`
+	StateRaw     json.RawMessage       `json:"state,omitempty" nsddns:"namespace=state inline_key=driver"`
+	SecretsRaw   json.RawMessage       `json:"secrets,omitempty" nsddns:"namespace=secrets inline_key=driver"`
+	SyncRaw      json.RawMessage       `json:"sync,omitempty" nsddns:"namespace=sync inline_key=driver"`
+	HooksRaw     []json.RawMessage     `json:"hooks,omitempty" nsddns:"namespace=hooks inline_key=driver"`
 
 	// Programmatic Go embedding overrides.
-	Auth      auth.Authenticator `json:"-"`
-	State     state.Store        `json:"-"`
-	Sealer    secrets.Sealer     `json:"-"`
-	Sync      syncer.Driver      `json:"-"`
-	Hooks     []hooks.Hook       `json:"-"`
-	StaticFS  fs.FS              `json:"-"`
-	DisableUI bool               `json:"-"`
-	Listener  net.Listener       `json:"-"`
+	Auth            auth.Authenticator `json:"-"`
+	State           state.Store        `json:"-"`
+	Sealer          secrets.Sealer     `json:"-"`
+	Sync            syncer.Driver      `json:"-"`
+	Hooks           []hooks.Hook       `json:"-"`
+	StaticFS        fs.FS              `json:"-"`
+	DisableUI       bool               `json:"-"`
+	DisableEnvNodes bool               `json:"-"`
+	Listener        net.Listener       `json:"-"`
 
 	logger     *slog.Logger
 	manager    *Manager
@@ -117,6 +119,18 @@ func (a *App) Provision(ctx dnskernel.Context) error {
 	}
 	if a.Version == "" {
 		a.Version = "dev"
+	}
+
+	// Expand placeholders in configured bootstrap nodes and merge env-provided nodes.
+	for i := range a.Nodes {
+		a.Nodes[i].expand(r)
+	}
+	if !a.DisableEnvNodes {
+		envNodes, err := LoadBootstrapNodesFromEnv(os.LookupEnv)
+		if err != nil {
+			return fmt.Errorf("apps.management: load env nodes: %w", err)
+		}
+		a.Nodes = mergeBootstrapNodes(a.Nodes, envNodes)
 	}
 
 	// Auth
@@ -244,6 +258,13 @@ func (a *App) Start(ctx context.Context) error {
 	}
 	if err := a.Sync.Start(ctx); err != nil {
 		return fmt.Errorf("apps.management: start sync driver: %w", err)
+	}
+	// Seed/update declarative and environment-configured NSD nodes BEFORE warming up zones
+	// so Hidden Primary receives all node TSIG keys and Catalog notifications cleanly.
+	if err := a.manager.BootstrapNodes(ctx, a.Nodes); err != nil {
+		if a.logger != nil {
+			a.logger.Warn("node bootstrap completed with warnings", "error", err)
+		}
 	}
 	// Warm up Hidden Primary with all persisted zones on boot.
 	if err := a.manager.BootstrapZones(ctx); err != nil {

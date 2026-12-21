@@ -37,6 +37,10 @@ func (b *Basic) Validate() error {
 	return nil
 }
 
+func (b *Basic) Challenge() string {
+	return `Basic realm="nsd-dns-panel"`
+}
+
 func (b *Basic) Authenticate(r *http.Request) (*auth.Identity, error) {
 	u, p, ok := r.BasicAuth()
 	if !ok {

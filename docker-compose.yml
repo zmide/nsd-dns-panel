@@ -1,0 +1,59 @@
+services:
+  nsd-dns-panel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${VERSION:-dev}
+        NSD_VERSION: ${NSD_VERSION:-4.15.4}
+    image: ${IMAGE:-nsd-dns-panel:local}
+    container_name: nsd-dns-panel
+    restart: unless-stopped
+    ports:
+      # Web UI & Luxo RPC API
+      - "${NSD_DNS_HTTP_PORT:-8092}:8092"
+      # Authoritative DNS (UDP + TCP). Change NSD_DNS_PUBLIC_PORT (e.g. 5353) if host port 53 is occupied.
+      - "${NSD_DNS_PUBLIC_PORT:-53}:53/udp"
+      - "${NSD_DNS_PUBLIC_PORT:-53}:53/tcp"
+      # Optional: expose Hidden Primary AXFR/IXFR port if external secondary NSD nodes pull zones from this panel.
+      # - "5354:5354/tcp"
+      # - "5354:5354/udp"
+    environment:
+      # --- Panel Auth (Basic Auth enabled by default; CHANGE PASSWORD in .env for production!) ---
+      NSD_DNS_AUTH_DRIVER: ${NSD_DNS_AUTH_DRIVER:-basic}
+      NSD_DNS_AUTH_USERNAME: ${NSD_DNS_AUTH_USERNAME:-admin}
+      NSD_DNS_AUTH_PASSWORD: ${NSD_DNS_AUTH_PASSWORD:-changeme}
+      NSD_DNS_API_TOKEN: ${NSD_DNS_API_TOKEN:-}
+
+      # --- Panel Core & Telemetry ---
+      NSD_DNS_ADDR: "0.0.0.0:8092"
+      NSD_DNS_DATA_DIR: "/data"
+      NSD_DNS_LOG_LEVEL: ${NSD_DNS_LOG_LEVEL:-info}
+      NSD_DNS_LOG_FORMAT: ${NSD_DNS_LOG_FORMAT:-text}
+      NSD_DNS_PRIMARY_LISTEN: ${NSD_DNS_PRIMARY_LISTEN:-0.0.0.0:5354}
+      NSD_DNS_DNSTAP_LISTEN: ${NSD_DNS_DNSTAP_LISTEN:-127.0.0.1:6000}
+      NSD_DNS_CATALOG_ZONE: ${NSD_DNS_CATALOG_ZONE:-}
+      NSD_DNS_FLATTEN_RESOLVERS: ${NSD_DNS_FLATTEN_RESOLVERS:-1.1.1.1:53,8.8.8.8:53}
+
+      # --- All-in-One Embedded NSD Settings ---
+      # Set NSD_EMBEDDED_ENABLED=false to run panel-only against remote NSD node(s) via NSD_NODE_* / NSD_NODES_JSON.
+      NSD_EMBEDDED_ENABLED: ${NSD_EMBEDDED_ENABLED:-true}
+      NSD_SERVER_COUNT: ${NSD_SERVER_COUNT:-1}
+      NSD_VERBOSITY: ${NSD_VERBOSITY:-1}
+      NSD_IDENTITY: ${NSD_IDENTITY:-nsd-dns-panel}
+      NSD_RRL_RATELIMIT: ${NSD_RRL_RATELIMIT:-200}
+      NSD_DO_IP6: ${NSD_DO_IP6:-auto}
+
+      # --- Optional: External NSD Direct Connection (overrides embedded defaults when specified) ---
+      # NSD_NODE_NAME: ${NSD_NODE_NAME:-}
+      # NSD_NODE_CONTROL_ADDR: ${NSD_NODE_CONTROL_ADDR:-}
+      # NSD_NODE_DNS_ADDR: ${NSD_NODE_DNS_ADDR:-}
+      # NSD_NODE_METRICS_URL: ${NSD_NODE_METRICS_URL:-}
+      # NSD_NODE_CERT_DIR: ${NSD_NODE_CERT_DIR:-}
+      # NSD_NODE_TSIG_KEY_NAME: ${NSD_NODE_TSIG_KEY_NAME:-}
+      # NSD_NODE_TSIG_SECRET: ${NSD_NODE_TSIG_SECRET:-}
+      # NSD_NODES_JSON: ${NSD_NODES_JSON:-}
+    volumes:
+      - ${NSD_DNS_DATA_VOLUME:-./data}:/data
+    cap_add:
+      - NET_BIND_SERVICE

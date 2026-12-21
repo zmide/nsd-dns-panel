@@ -12,8 +12,25 @@ apps:
   management:
     listen: "127.0.0.1:8092"
     work_dir: "./data"
+    # 可选：开启 dnstap 实时查询日志采集（Unix Socket 路径或 host:port）
+    # dnstap_listen: "127.0.0.1:6000"
     ui:
       enabled: true
+
+    # 可选：声明式预配置 NSD 服务器节点（启动时幂等导入并自动探测；也可直接用 NSD_NODE_* 环境变量）
+    # nodes:
+    #   - id: "local-nsd"
+    #     name: "local-nsd"
+    #     transport: "tls"                  # tls 或 unix
+    #     control_addr: "{env.NSD_NODE_CONTROL_ADDR}"
+    #     dns_addr: "{env.NSD_NODE_DNS_ADDR}"
+    #     metrics_url: "{env.NSD_NODE_METRICS_URL}"
+    #     sync_mode: "primary"              # primary 或 zonefile
+    #     default_pattern: "secondary"
+    #     cert_dir: "/data/nsd/certs"       # 自动加载 nsd_server.pem / nsd_control.pem / nsd_control.key
+    #     tsig_key_name: "panel-sync"
+    #     tsig_algorithm: "hmac-sha256"
+    #     tsig_secret_file: "/data/nsd/tsig.secret"
 
     # 默认仅允许本机回环访问。对外网监听时请启用 basic / token / header 鉴权模块。
     auth:

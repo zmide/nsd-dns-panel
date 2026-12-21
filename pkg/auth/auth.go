@@ -18,3 +18,8 @@ type Identity struct {
 type Authenticator interface {
 	Authenticate(r *http.Request) (*Identity, error)
 }
+
+// Challenger optionally provides an HTTP WWW-Authenticate header value on 401 responses.
+type Challenger interface {
+	Challenge() string
+}
