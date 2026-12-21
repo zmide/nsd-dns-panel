@@ -212,6 +212,7 @@ func (m *Manager) BootstrapZones(ctx context.Context) error {
 		return err
 	}
 	var catMembers []dnszone.CatalogMember
+	var activeZones []state.ZoneEntity
 	for _, z := range zones {
 		recs, err := m.store.ListAllZoneRecords(ctx, z.ID)
 		if err != nil {
@@ -228,12 +229,41 @@ func (m *Manager) BootstrapZones(ctx context.Context) error {
 			NewSerial:   z.Serial,
 			CompiledRRs: compiled,
 		})
+		if !z.Paused {
+			activeZones = append(activeZones, z)
+		}
 		if z.CatalogEnabled {
 			catMembers = append(catMembers, dnszone.CatalogMember{ZoneName: z.Name, Group: z.CatalogGroup})
 		}
 	}
 	if len(catMembers) > 0 {
 		_ = pri.UpdateCatalog(ctx, catMembers, nodes)
+	}
+	// Best-effort sync of active persisted zones to primary-mode NSD nodes so zones recover
+	// immediately on container restart or fresh node boot without waiting for xfrd retry backoff.
+	if len(activeZones) > 0 && len(nodes) > 0 {
+		primaryNodes, _ := splitNodesByMode(nodes, m.sync.Name())
+		for _, ep := range primaryNodes {
+			cli, cerr := m.controlClient(ep)
+			if cerr != nil {
+				continue
+			}
+			specs := make([]nsdctl.ZoneSpec, 0, len(activeZones))
+			for _, z := range activeZones {
+				pat := strings.TrimSpace(z.Pattern)
+				if pat == "" {
+					pat = strings.TrimSpace(ep.DefaultPattern)
+				}
+				if pat == "" {
+					pat = "secondary"
+				}
+				specs = append(specs, nsdctl.ZoneSpec{Zone: z.Name, Pattern: pat})
+			}
+			syncCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			_, _ = cli.AddZones(syncCtx, specs)
+			_ = cli.Transfer(syncCtx, "")
+			cancel()
+		}
 	}
 	return nil
 }

@@ -19,9 +19,22 @@ case "$1" in
 		;;
 esac
 
+# Default to Basic Auth out of the box when no auth env vars are supplied.
+apply_default_auth() {
+	if [ -z "${NSD_DNS_AUTH_DRIVER:-}" ] && [ -z "${NSD_DNS_AUTH_PASSWORD:-}" ] && [ -z "${NSD_DNS_API_TOKEN:-}" ]; then
+		export NSD_DNS_AUTH_DRIVER="basic"
+		export NSD_DNS_AUTH_USERNAME="${NSD_DNS_AUTH_USERNAME:-admin}"
+		export NSD_DNS_AUTH_PASSWORD="changeme"
+	fi
+	if [ "${NSD_DNS_AUTH_DRIVER:-basic}" = "basic" ] && [ "${NSD_DNS_AUTH_PASSWORD:-}" = "changeme" ]; then
+		echo "[entrypoint] WARNING: Using default Basic Auth password ('changeme'). Set NSD_DNS_AUTH_PASSWORD in production!" >&2
+	fi
+}
+
 # Panel-only mode: connect to external NSD instance(s) configured via NSD_NODE_* / NSD_NODES_JSON.
 case "$(printf '%s' "${NSD_EMBEDDED_ENABLED:-true}" | tr '[:upper:]' '[:lower:]')" in
 	false|0|no|off)
+		apply_default_auth
 		echo "[entrypoint] Embedded NSD disabled; starting nsd-dns panel only."
 		exec nsd-dns "$@"
 		;;
@@ -175,7 +188,7 @@ ${IP6_BIND}
 	verbosity: ${NSD_VERBOSITY}
 	identity: "${NSD_IDENTITY}"
 	zonefiles-check: yes
-	zonefiles-write: 3600
+	zonefiles-write: 60
 	xfrd-reload-timeout: 1
 	rrl-ratelimit: ${NSD_RRL_RATELIMIT}
 	answer-cookie: yes
@@ -269,11 +282,9 @@ export NSD_NODE_TSIG_KEY_NAME="${NSD_NODE_TSIG_KEY_NAME:-${TSIG_KEY_NAME}}"
 export NSD_NODE_TSIG_ALGORITHM="${NSD_NODE_TSIG_ALGORITHM:-${TSIG_ALGO}}"
 export NSD_NODE_TSIG_SECRET_FILE="${NSD_NODE_TSIG_SECRET_FILE:-${TSIG_FILE}}"
 
-if [ "${NSD_DNS_AUTH_DRIVER:-basic}" = "basic" ] && [ "${NSD_DNS_AUTH_PASSWORD:-}" = "changeme" ]; then
-	echo "[entrypoint] WARNING: Using default Basic Auth password ('changeme'). Set NSD_DNS_AUTH_PASSWORD in production!" >&2
-fi
+apply_default_auth
 
-echo "[entrypoint] Starting nsd-dns panel on ${NSD_DNS_ADDR:-0.0.0.0:8092} (auth=${NSD_DNS_AUTH_DRIVER:-basic}, dnstap=${DNSTAP_LISTEN})..."
+echo "[entrypoint] Starting nsd-dns panel on ${NSD_DNS_ADDR:-0.0.0.0:8092} (auth=${NSD_DNS_AUTH_DRIVER:-auto}, dnstap=${DNSTAP_LISTEN})..."
 nsd-dns "$@" &
 PANEL_PID=$!
 
@@ -285,7 +296,10 @@ shutdown() {
 	STOPPING=1
 	echo "[entrypoint] Received shutdown signal; stopping nsd-dns and NSD..."
 	[ -n "${PANEL_PID:-}" ] && kill -TERM "$PANEL_PID" 2>/dev/null || true
-	[ -n "${NSD_PID:-}" ] && kill -TERM "$NSD_PID" 2>/dev/null || true
+	if [ -n "${NSD_PID:-}" ] && kill -0 "$NSD_PID" 2>/dev/null; then
+		nsd-control -c "${NSD_CONF}" write >/dev/null 2>&1 || true
+		kill -TERM "$NSD_PID" 2>/dev/null || true
+	fi
 }
 trap shutdown TERM INT
 

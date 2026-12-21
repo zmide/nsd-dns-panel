@@ -1,0 +1,177 @@
+name: Release & Nightly
+
+on:
+  push:
+    tags:
+      - "v*"
+  schedule:
+    # Daily nightly build at 02:00 UTC (10:00 CST)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Release channel (nightly or release)"
+        required: true
+        default: "nightly"
+        type: choice
+        options:
+          - nightly
+          - release
+      version:
+        description: "Optional version tag when channel=release (e.g. v1.0.0)"
+        required: false
+        default: ""
+        type: string
+      force:
+        description: "Force nightly build even if HEAD matches existing nightly tag"
+        required: false
+        default: true
+        type: boolean
+      publish_docker:
+        description: "Build and push All-in-One Docker image"
+        required: false
+        default: true
+        type: boolean
+      publish_release:
+        description: "Build binaries and publish to Releases"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: auto
+
+jobs:
+  prepare:
+    name: Resolve Channel & Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      platform: ${{ steps.meta.outputs.platform }}
+      channel: ${{ steps.meta.outputs.channel }}
+      should_run: ${{ steps.meta.outputs.should_run }}
+      version: ${{ steps.meta.outputs.version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      release_name: ${{ steps.meta.outputs.release_name }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      registry: ${{ steps.meta.outputs.registry }}
+      image_ref: ${{ steps.meta.outputs.image_ref }}
+      platforms: ${{ steps.meta.outputs.platforms }}
+      cache_from: ${{ steps.meta.outputs.cache_from }}
+      cache_to: ${{ steps.meta.outputs.cache_to }}
+      docker_tags: ${{ steps.meta.outputs.docker_tags }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve Version, Registry & Tags
+        id: meta
+        env:
+          INPUT_CHANNEL: ${{ github.event.inputs.channel || '' }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+          INPUT_FORCE: ${{ github.event.inputs.force || 'false' }}
+          CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || '' }}
+          IMAGE_NAME: ${{ vars.IMAGE_NAME || '' }}
+          DOCKER_PLATFORMS: ${{ vars.DOCKER_PLATFORMS || '' }}
+          DOCKER_CACHE_MODE: ${{ vars.DOCKER_CACHE_MODE || '' }}
+        run: bash scripts/ci/resolve-version.sh
+
+  release-artifacts:
+    name: Build & Publish Release Binaries
+    runs-on: ubuntu-latest
+    needs: [prepare]
+    if: >-
+      needs.prepare.outputs.should_run == 'true' &&
+      (github.event_name != 'workflow_dispatch' || github.event.inputs.publish_release != 'false')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITEA_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          check-latest: false
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Frontend Dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Cross-Compile Release Archives
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TARGETS: ${{ vars.RELEASE_TARGETS || 'linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64' }}
+        run: bash scripts/ci/build-release.sh
+
+      - name: Publish to Releases (GitHub / Gitea)
+        env:
+          RELEASE_PLATFORM: ${{ needs.prepare.outputs.platform }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+          RELEASE_NAME: ${{ needs.prepare.outputs.release_name }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+          IMAGE_REF: ${{ needs.prepare.outputs.image_ref }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITEA_TOKEN || secrets.GITHUB_TOKEN }}
+        run: bash scripts/ci/publish-release.sh
+
+  release-docker:
+    name: Build & Push All-in-One Docker Image
+    runs-on: ubuntu-latest
+    needs: [prepare]
+    if: >-
+      needs.prepare.outputs.should_run == 'true' &&
+      (github.event_name != 'workflow_dispatch' || github.event.inputs.publish_docker != 'false')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ needs.prepare.outputs.registry }}
+          username: ${{ vars.REGISTRY_USERNAME || secrets.REGISTRY_USERNAME || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.REGISTRY_TOKEN || secrets.GITEA_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: ${{ needs.prepare.outputs.platforms }}
+          tags: ${{ needs.prepare.outputs.docker_tags }}
+          cache-from: ${{ needs.prepare.outputs.cache_from }}
+          cache-to: ${{ needs.prepare.outputs.cache_to }}
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+            NSD_VERSION=${{ vars.NSD_VERSION || '4.15.4' }}
+          labels: |
+            org.opencontainers.image.title=nsd-dns-panel
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
