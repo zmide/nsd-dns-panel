@@ -97,18 +97,17 @@
 	align-items: center;
 	svg {
 		position: absolute;
-		left: 10px;
+		left: 11px;
 		z-index: 1;
 		color: var(--cf-muted);
 		pointer-events: none;
 	}
-}
-
-.searchInput {
-	padding-left: 32px;
-	background-color: var(--cf-bg);
-	&:focus {
-		background-color: var(--cf-surface);
+	input.searchInput {
+		padding-left: 34px;
+		background-color: var(--cf-bg);
+		&:focus {
+			background-color: var(--cf-surface);
+		}
 	}
 }
 
