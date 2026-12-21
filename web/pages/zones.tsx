@@ -1,7 +1,6 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import {
-	Cloud,
 	Globe,
 	Pause,
 	Play,
@@ -16,6 +15,9 @@ import {
 } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import {
 	client,
 	errorMessage,
@@ -45,8 +47,6 @@ export default defineComponent({
 			primaryNs: '',
 			adminEmail: '',
 			nameserversText: '',
-			proxyIpv4Text: '',
-			proxyIpv6Text: '',
 			flattenMode: 'apex',
 			bindContent: '',
 		});
@@ -59,9 +59,7 @@ export default defineComponent({
 			);
 		});
 
-		const totalProxied = computed(() =>
-			zones.value.reduce((acc, z) => acc + Number(z.proxiedCount || 0), 0),
-		);
+		const dnssecEnabledCount = computed(() => zones.value.filter((z) => z.dnssecEnabled).length);
 
 		const healthyNodes = computed(() => nodes.value.filter((n) => n.healthy).length);
 
@@ -78,8 +76,6 @@ export default defineComponent({
 			createForm.primaryNs = '';
 			createForm.adminEmail = '';
 			createForm.nameserversText = '';
-			createForm.proxyIpv4Text = '';
-			createForm.proxyIpv6Text = '';
 			createForm.flattenMode = 'apex';
 			createForm.bindContent = '';
 		}
@@ -93,8 +89,6 @@ export default defineComponent({
 			}
 			creating.value = true;
 			try {
-				const ipv4 = parseList(createForm.proxyIpv4Text);
-				const ipv6 = parseList(createForm.proxyIpv6Text);
 				const ns = parseList(createForm.nameserversText);
 				const created = await client.createZone({
 					input: {
@@ -103,8 +97,6 @@ export default defineComponent({
 						primaryNs: createForm.primaryNs.trim() || null,
 						adminEmail: createForm.adminEmail.trim() || null,
 						nameservers: ns.length > 0 ? ns : null,
-						proxyIpv4Pool: ipv4.length > 0 ? ipv4 : null,
-						proxyIpv6Pool: ipv6.length > 0 ? ipv6 : null,
 						flattenMode: createForm.flattenMode || 'apex',
 						bindContent: createForm.bindContent.trim() || null,
 					},
@@ -167,9 +159,6 @@ export default defineComponent({
 						soaMinimum: null,
 						defaultTtl: null,
 						flattenMode: null,
-						proxyIpv4Pool: null,
-						proxyIpv6Pool: null,
-						proxyCnameTarget: null,
 						catalogEnabled: null,
 						catalogGroup: null,
 						nameservers: null,
@@ -219,8 +208,8 @@ export default defineComponent({
 						<h1>{t('域名列表', 'Domains')}</h1>
 						<p class={p.subtitle}>
 							{t(
-								'集中管理域名的 DNS 解析记录、代理转发、DNSSEC 安全签名与访问流量统计。',
-								'Manage DNS records, proxy routing, DNSSEC signing, and traffic analytics for your domains.',
+								'集中管理域名的权威 DNS 解析记录、CNAME 扁平化、DNSSEC 安全签名与访问流量统计。',
+								'Manage authoritative DNS records, CNAME flattening, DNSSEC signing, and traffic analytics for your domains.',
 							)}
 						</p>
 					</div>
@@ -250,9 +239,11 @@ export default defineComponent({
 						<small>{t('支持常见及高级解析记录类型', 'A, AAAA, CNAME, MX, TXT, SRV, CAA…')}</small>
 					</div>
 					<div class={p.kpiCard}>
-						<span>{t('已开启代理', 'Proxied Records')}</span>
-						<strong style={{ color: 'var(--cf-orange)' }}>{totalProxied.value}</strong>
-						<small>{t('通过代理地址池转发流量', 'Routed via proxy IP pool')}</small>
+						<span>{t('已启用 DNSSEC', 'DNSSEC Enabled')}</span>
+						<strong style={{ color: 'var(--cf-success)' }}>
+							{dnssecEnabledCount.value} / {zones.value.length}
+						</strong>
+						<small>{t('已开启加密签名的域名', 'Domains signed with DNSSEC')}</small>
 					</div>
 					<div class={p.kpiCard}>
 						<span>{t('在线服务器', 'Online Servers')}</span>
@@ -271,10 +262,11 @@ export default defineComponent({
 					<div class={p.toolbar}>
 						<div class={p.searchWrap}>
 							<Search size={15} />
-							<input
+							<Input
+								class={p.searchInput}
 								placeholder={t('搜索域名…', 'Search domains…')}
-								value={search.value}
-								onInput={(e) => (search.value = (e.target as HTMLInputElement).value)}
+								modelValue={search.value}
+								{...{ 'onUpdate:modelValue': (v: string) => (search.value = v) }}
 							/>
 						</div>
 						<Button variant="outline" size="sm" onClick={() => void refreshOverview()}>
@@ -318,7 +310,7 @@ export default defineComponent({
 										<th>{t('域名', 'Domain')}</th>
 										<th>{t('状态', 'Status')}</th>
 										<th>{t('当前版本', 'Serial')}</th>
-										<th>{t('记录 / 代理', 'Records / Proxied')}</th>
+										<th>{t('记录数', 'Records')}</th>
 										<th>DNSSEC</th>
 										<th>{t('CNAME 扁平化', 'Flattening')}</th>
 										<th style={{ textAlign: 'right' }}>{t('操作', 'Actions')}</th>
@@ -359,21 +351,6 @@ export default defineComponent({
 												<td class={p.mono}>{String(z.serial)}</td>
 												<td>
 													<strong>{String(z.recordCount)}</strong>
-													{Number(z.proxiedCount) > 0 && (
-														<span
-															style={{
-																marginLeft: '8px',
-																color: 'var(--cf-orange)',
-																fontSize: '12px',
-																display: 'inline-flex',
-																alignItems: 'center',
-																gap: '3px',
-															}}
-														>
-															<Cloud size={12} />
-															{String(z.proxiedCount)}
-														</span>
-													)}
 												</td>
 												<td>
 													{z.dnssecEnabled ? (
@@ -459,86 +436,64 @@ export default defineComponent({
 								<div class={p.formGrid}>
 									<div class={p.field}>
 										<label>{t('域名 *', 'Domain Name *')}</label>
-										<input
+										<Input
 											required
-											class={[p.input, p.mono]}
+											class={p.mono}
 											placeholder="example.com"
-											value={createForm.name}
-											onInput={(e) => (createForm.name = (e.target as HTMLInputElement).value)}
+											modelValue={createForm.name}
+											{...{ 'onUpdate:modelValue': (v: string) => (createForm.name = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('服务器分组 (可选)', 'Server Group (Optional)')}</label>
-										<input
-											class={[p.input, p.mono]}
+										<Input
+											class={p.mono}
 											placeholder="default"
-											value={createForm.pattern}
-											onInput={(e) => (createForm.pattern = (e.target as HTMLInputElement).value)}
+											modelValue={createForm.pattern}
+											{...{ 'onUpdate:modelValue': (v: string) => (createForm.pattern = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('CNAME 扁平化', 'CNAME Flattening')}</label>
-										<select
-											class={p.select}
-											value={createForm.flattenMode}
-											onChange={(e) => (createForm.flattenMode = (e.target as HTMLSelectElement).value)}
+										<NativeSelect
+											modelValue={createForm.flattenMode}
+											onChange={(v: string) => (createForm.flattenMode = v)}
 										>
-											<option value="apex">{t('仅根域名扁平化 (推荐)', 'Flatten at apex (recommended)')}</option>
-											<option value="all">{t('全部 CNAME 扁平化', 'Flatten all CNAMEs')}</option>
-											<option value="disabled">{t('关闭', 'Disabled')}</option>
-										</select>
-									</div>
-								</div>
-
-								<div class={p.formGrid}>
-									<div class={p.field}>
-										<label>{t('代理 IPv4 地址池 (开启代理时返回)', 'Proxy IPv4 Pool (for Proxied records)')}</label>
-										<input
-											class={[p.input, p.mono]}
-											placeholder="198.51.100.77, 198.51.100.78"
-											value={createForm.proxyIpv4Text}
-											onInput={(e) => (createForm.proxyIpv4Text = (e.target as HTMLInputElement).value)}
-										/>
-									</div>
-									<div class={p.field}>
-										<label>{t('代理 IPv6 地址池 (可选)', 'Proxy IPv6 Pool (Optional)')}</label>
-										<input
-											class={[p.input, p.mono]}
-											placeholder="2001:db8::77"
-											value={createForm.proxyIpv6Text}
-											onInput={(e) => (createForm.proxyIpv6Text = (e.target as HTMLInputElement).value)}
-										/>
+											<NativeSelectOption value="apex">{t('仅根域名扁平化 (推荐)', 'Flatten at apex (recommended)')}</NativeSelectOption>
+											<NativeSelectOption value="all">{t('全部 CNAME 扁平化', 'Flatten all CNAMEs')}</NativeSelectOption>
+											<NativeSelectOption value="disabled">{t('关闭', 'Disabled')}</NativeSelectOption>
+										</NativeSelect>
 									</div>
 								</div>
 
 								<div class={p.formGrid}>
 									<div class={p.field}>
 										<label>{t('主名称服务器 (可选)', 'Primary Nameserver (Optional)')}</label>
-										<input
-											class={[p.input, p.mono]}
+										<Input
+											class={p.mono}
 											placeholder="ns1.example.com"
-											value={createForm.primaryNs}
-											onInput={(e) => (createForm.primaryNs = (e.target as HTMLInputElement).value)}
+											modelValue={createForm.primaryNs}
+											{...{ 'onUpdate:modelValue': (v: string) => (createForm.primaryNs = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('名称服务器列表 (逗号分隔，可选)', 'Nameservers (comma-separated)')}</label>
-										<input
-											class={[p.input, p.mono]}
+										<Input
+											class={p.mono}
 											placeholder="ns1.example.com, ns2.example.com"
-											value={createForm.nameserversText}
-											onInput={(e) => (createForm.nameserversText = (e.target as HTMLInputElement).value)}
+											modelValue={createForm.nameserversText}
+											{...{ 'onUpdate:modelValue': (v: string) => (createForm.nameserversText = v) }}
 										/>
 									</div>
 								</div>
 
 								<div class={p.field}>
 									<label>{t('初始 BIND 记录 (可选，粘贴即导入)', 'Initial BIND Records (Optional)')}</label>
-									<textarea
-										class={p.textarea}
+									<Textarea
+										class={p.codeTextarea}
 										placeholder="www IN A 203.0.113.10&#10;@ IN TXT &quot;v=spf1 ~all&quot;"
-										value={createForm.bindContent}
-										onInput={(e) => (createForm.bindContent = (e.target as HTMLTextAreaElement).value)}
+										modelValue={createForm.bindContent}
+										{...{ 'onUpdate:modelValue': (v: string) => (createForm.bindContent = v) }}
 									/>
 								</div>
 

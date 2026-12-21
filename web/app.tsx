@@ -18,6 +18,7 @@ import {
 	Sun,
 	X,
 } from '@lucide/vue';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
 	activeZone,
 	loading,
@@ -71,8 +72,7 @@ export default defineComponent({
 			stopSyncStream();
 		});
 
-		function onSelectZone(e: Event) {
-			const id = (e.target as HTMLSelectElement).value;
+		function onSelectZone(id: string) {
 			if (!id) {
 				void router.push('/');
 				return;
@@ -115,19 +115,20 @@ export default defineComponent({
 						</RouterLink>
 
 						<div class={s.zonePicker}>
-							<Globe size={15} />
-							<select
+							<Globe size={15} class={s.zonePickerIcon} />
+							<NativeSelect
+								class={s.zonePickerSelect}
 								aria-label={t('切换域名', 'Switch domain')}
-								value={currentZoneId.value}
+								modelValue={currentZoneId.value}
 								onChange={onSelectZone}
 							>
-								<option value="">{t('全部域名', 'All Domains')}</option>
+								<NativeSelectOption value="">{t('全部域名', 'All Domains')}</NativeSelectOption>
 								{zones.value.map((z) => (
-									<option key={z.id} value={z.id}>
+									<NativeSelectOption key={z.id} value={z.id}>
 										{z.name}
-									</option>
+									</NativeSelectOption>
 								))}
-							</select>
+							</NativeSelect>
 						</div>
 
 						{zid && (

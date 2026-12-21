@@ -178,12 +178,6 @@ func (m *MemoryStore) ListRecords(_ context.Context, filter state.RecordFilter) 
 		if rt != "" && rt != "ALL" && r.RecordType != rt {
 			continue
 		}
-		if filter.ProxiedFilter == "proxied" && !r.Proxied {
-			continue
-		}
-		if filter.ProxiedFilter == "dns_only" && r.Proxied {
-			continue
-		}
 		if filter.Tag != "" && !slices.Contains(r.Tags, filter.Tag) {
 			continue
 		}

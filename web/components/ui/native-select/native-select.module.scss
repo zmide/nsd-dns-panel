@@ -1,0 +1,93 @@
+@use '../../../styles/variables/colors' as *;
+
+.wrapper {
+	position: relative;
+	width: fit-content;
+	color: $foreground;
+
+	&:has(select:disabled) {
+		opacity: 0.5;
+	}
+}
+
+.select {
+	appearance: none;
+	width: 100%;
+	min-width: 0;
+	height: var(--tile-native-select-height, 2.25rem);
+	border-radius: var(--tile-native-select-radius, #{$radius});
+	border: var(--tile-native-select-border-width, 1px) solid var(--tile-native-select-border, #{$input});
+	background-color: var(--tile-native-select-background, #{$background});
+	padding: var(--tile-native-select-padding, #{$spacing-2} 2.25rem #{$spacing-2} #{$spacing-3});
+	font-size: var(--tile-native-select-font-size, #{$text-sm});
+	line-height: var(--tile-native-select-line-height, inherit);
+	color: $foreground;
+	box-shadow: var(--tile-native-select-shadow, #{$shadow-sm});
+	transition:
+		border-color $transition-fast,
+		box-shadow $transition-fast;
+	outline: none;
+	cursor: pointer;
+
+	&::placeholder {
+		color: $muted-foreground;
+	}
+
+	&:hover:not(:disabled) {
+		background-color: var(--tile-native-select-hover-background, #{$field-hover});
+	}
+
+	&:focus-visible {
+		border-color: var(--tile-native-select-focus-border, #{$ring});
+		box-shadow: var(--tile-native-select-focus-shadow, 0 0 0 3px color-mix(in srgb, #{$ring} 50%, transparent));
+	}
+
+	&:disabled {
+		pointer-events: none;
+		cursor: not-allowed;
+	}
+
+	&[data-size='sm'] {
+		height: var(--tile-native-select-sm-height, 2rem);
+		font-size: var(--tile-native-select-sm-font-size, #{$text-sm});
+		border-radius: var(--tile-native-select-sm-radius, #{$radius});
+		padding-top: $spacing-1;
+		padding-bottom: $spacing-1;
+	}
+
+	&[data-state='empty'] {
+		color: $muted-foreground;
+	}
+
+	&[aria-invalid='true'] {
+		border-color: $destructive;
+		box-shadow: var(--tile-native-select-error-shadow, #{$shadow-sm});
+
+		&:focus-visible {
+			box-shadow: var(--tile-native-select-error-focus-shadow, 0 0 0 3px color-mix(in srgb, #{$destructive} 20%, transparent));
+		}
+	}
+}
+
+.icon {
+	pointer-events: none;
+	position: absolute;
+	top: 50%;
+	right: 0.875rem;
+	transform: translateY(-50%);
+	width: 1rem;
+	height: 1rem;
+	color: $muted-foreground;
+	opacity: 0.5;
+	user-select: none;
+}
+
+.option {
+	background-color: Canvas;
+	color: CanvasText;
+}
+
+.optGroup {
+	background-color: Canvas;
+	color: CanvasText;
+}

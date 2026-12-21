@@ -37,15 +37,15 @@ export const SELECT = {
 	tsigKey: 'name,secret,algorithm',
 	cookieState: 'source,secrets{status,secret}',
 	zoneSummary:
-		'id,name,pattern,paused,serial,recordCount,proxiedCount,dnssecEnabled,flattenMode,syncStatus,syncedNodes,totalNodes,nameservers,updatedAt',
+		'id,name,pattern,paused,serial,recordCount,dnssecEnabled,flattenMode,syncStatus,syncedNodes,totalNodes,nameservers,updatedAt',
 	zoneDetail:
-		'id,name,pattern,paused,serial,primaryNs,adminEmail,soaRefresh,soaRetry,soaExpire,soaMinimum,defaultTtl,flattenMode,proxyIpv4Pool,proxyIpv6Pool,proxyCnameTarget,catalogEnabled,catalogGroup,dnssecEnabled,nameservers,recordCount,proxiedCount,syncStatus,nodeStatuses{nodeId,nodeName,state,servedSerial,commitSerial,synced,lastError},updatedAt',
+		'id,name,pattern,paused,serial,primaryNs,adminEmail,soaRefresh,soaRetry,soaExpire,soaMinimum,defaultTtl,flattenMode,catalogEnabled,catalogGroup,dnssecEnabled,nameservers,recordCount,syncStatus,nodeStatuses{nodeId,nodeName,state,servedSerial,commitSerial,synced,lastError},updatedAt',
 	syncReport:
 		'zoneId,zoneName,serial,syncStatus,nodeStatuses{nodeId,nodeName,state,servedSerial,commitSerial,synced,lastError},message',
 	record:
-		'id,zoneId,name,fqdn,recordType,content,ttl,proxied,proxiable,priority,dataJson,comment,tags,disabled,flattenedIps,effectiveTarget,updatedAt',
+		'id,zoneId,name,fqdn,recordType,content,ttl,priority,dataJson,comment,tags,disabled,flattenedIps,effectiveTarget,updatedAt',
 	recordList:
-		'total,page,pageSize,items{id,zoneId,name,fqdn,recordType,content,ttl,proxied,proxiable,priority,dataJson,comment,tags,disabled,flattenedIps,effectiveTarget,updatedAt}',
+		'total,page,pageSize,items{id,zoneId,name,fqdn,recordType,content,ttl,priority,dataJson,comment,tags,disabled,flattenedIps,effectiveTarget,updatedAt}',
 	batchResult: 'affected,serial,syncStatus',
 	bindPreview: 'totalParsed,toAdd,toSkip,warnings,items{name,recordType,content,ttl,status,reason}',
 	bindResult: 'imported,skipped,serial,syncStatus',

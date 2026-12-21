@@ -1,6 +1,8 @@
 import { defineComponent, ref } from 'vue';
 import { FileUp, Upload, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { client, errorMessage, notify, SELECT, t, type BindImportPreview } from '@/lib/api';
 import p from '@/styles/pages.module.scss';
 
@@ -86,20 +88,30 @@ export default defineComponent({
 								{t('选择 .zone / .txt 文件', 'Choose .zone / .txt file')}
 								<input type="file" accept=".zone,.txt,.db" style={{ display: 'none' }} onChange={onFileChange} />
 							</label>
-							<label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px' }}>
-								<input type="checkbox" checked={overwrite.value} onChange={(e) => (overwrite.value = (e.target as HTMLInputElement).checked)} />
-								{t('覆盖清空当前区已有记录', 'Replace all existing records')}
-							</label>
+							<div class={p.toggleRow}>
+								<Checkbox
+									modelValue={overwrite.value}
+									onChange={(checked: boolean) => (overwrite.value = checked)}
+								/>
+								<span
+									style={{ fontSize: '12.5px' }}
+									onClick={() => (overwrite.value = !overwrite.value)}
+								>
+									{t('覆盖清空当前区已有记录', 'Replace all existing records')}
+								</span>
+							</div>
 						</div>
 
-						<textarea
-							class={p.textarea}
+						<Textarea
+							class={p.codeTextarea}
 							style={{ minHeight: '160px' }}
 							placeholder={`$TTL 300\nwww\tIN\tA\t203.0.113.10\nmail\tIN\tMX\t10 mail.${props.zoneName}.\n@\tIN\tTXT\t"v=spf1 ~all"`}
-							value={content.value}
-							onInput={(e) => {
-								content.value = (e.target as HTMLTextAreaElement).value;
-								preview.value = undefined;
+							modelValue={content.value}
+							{...{
+								'onUpdate:modelValue': (v: string) => {
+									content.value = v;
+									preview.value = undefined;
+								},
 							}}
 						/>
 

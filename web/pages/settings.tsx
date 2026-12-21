@@ -1,6 +1,9 @@
 import { computed, defineComponent, onMounted, reactive, ref, watch } from 'vue';
-import { CheckCircle2, Cloud, Copy, KeyRound, RefreshCw, Save, ShieldCheck, ShieldOff } from '@lucide/vue';
+import { CheckCircle2, Copy, Globe, KeyRound, RefreshCw, Save, ShieldCheck, ShieldOff } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
 import {
 	activeZone,
 	client,
@@ -37,9 +40,6 @@ export default defineComponent({
 			soaMinimum: 300,
 			defaultTtl: 300,
 			flattenMode: 'apex',
-			proxyIpv4Text: '',
-			proxyIpv6Text: '',
-			proxyCnameTarget: '',
 			catalogEnabled: true,
 			catalogGroup: '',
 		});
@@ -58,9 +58,6 @@ export default defineComponent({
 			form.soaMinimum = Number(z.soaMinimum);
 			form.defaultTtl = Number(z.defaultTtl);
 			form.flattenMode = z.flattenMode || 'apex';
-			form.proxyIpv4Text = z.proxyIpv4Pool.join(', ');
-			form.proxyIpv6Text = z.proxyIpv6Pool.join(', ');
-			form.proxyCnameTarget = z.proxyCnameTarget || '';
 			form.catalogEnabled = z.catalogEnabled;
 			form.catalogGroup = z.catalogGroup || '';
 		}
@@ -106,9 +103,6 @@ export default defineComponent({
 						soaMinimum: BigInt(form.soaMinimum),
 						defaultTtl: BigInt(form.defaultTtl),
 						flattenMode: form.flattenMode,
-						proxyIpv4Pool: parseList(form.proxyIpv4Text),
-						proxyIpv6Pool: parseList(form.proxyIpv6Text),
-						proxyCnameTarget: form.proxyCnameTarget.trim(),
 						catalogEnabled: form.catalogEnabled,
 						catalogGroup: form.catalogGroup.trim(),
 						nameservers: parseList(form.nameserversText),
@@ -197,8 +191,8 @@ export default defineComponent({
 							<h1>{t(`DNS 设置与 DNSSEC · ${zone.name}`, `DNS Settings & DNSSEC · ${zone.name}`)}</h1>
 							<p class={p.subtitle}>
 								{t(
-									'配置域名的 DNSSEC 安全签名、代理地址池、CNAME 扁平化与基础解析参数。',
-									'Configure DNSSEC signing, proxy pools, CNAME flattening, and domain settings.',
+									'配置域名的 DNSSEC 安全签名、CNAME 扁平化与基础权威解析参数。',
+									'Configure DNSSEC signing, CNAME flattening, and authoritative domain settings.',
 								)}
 							</p>
 						</div>
@@ -308,13 +302,13 @@ export default defineComponent({
 						<div class={p.panel}>
 							<div class={p.panelHeader}>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-									<Cloud size={18} style={{ color: 'var(--cf-orange)' }} />
+									<Globe size={18} style={{ color: 'var(--cf-accent)' }} />
 									<div>
-										<h2>{t('代理地址池与 CNAME 扁平化', 'Proxy Pool & CNAME Flattening')}</h2>
+										<h2>{t('CNAME 扁平化', 'CNAME Flattening')}</h2>
 										<p class={p.subtitle}>
 											{t(
-												'设置记录开启「已代理」时返回的边缘 IP 地址，以及根域名 @ CNAME 的自动解析方式。',
-												'Configure edge IPs returned for Proxied records and CNAME flattening behavior.',
+												'RFC 1034 不允许在根域名 @ 直接发布 CNAME；开启后控制面会定时解析上游目标并下发权威 A / AAAA 记录。',
+												'RFC 1034 forbids CNAME at the zone apex (@). When enabled, CNAME targets are resolved into authoritative A/AAAA records automatically.',
 											)}
 										</p>
 									</div>
@@ -322,44 +316,16 @@ export default defineComponent({
 							</div>
 							<div class={p.panelBody}>
 								<div class={p.formGrid}>
-									<div class={p.field}>
-										<label>{t('代理 IPv4 地址池 (逗号分隔)', 'Proxy IPv4 Pool')}</label>
-										<input
-											class={[p.input, p.mono]}
-											placeholder="198.51.100.77, 198.51.100.78"
-											value={form.proxyIpv4Text}
-											onInput={(e) => (form.proxyIpv4Text = (e.target as HTMLInputElement).value)}
-										/>
-									</div>
-									<div class={p.field}>
-										<label>{t('代理 IPv6 地址池 (可选)', 'Proxy IPv6 Pool')}</label>
-										<input
-											class={[p.input, p.mono]}
-											placeholder="2001:db8::77"
-											value={form.proxyIpv6Text}
-											onInput={(e) => (form.proxyIpv6Text = (e.target as HTMLInputElement).value)}
-										/>
-									</div>
-									<div class={p.field}>
-										<label>{t('代理 CNAME 目标 (可选)', 'Proxy CNAME Target')}</label>
-										<input
-											class={[p.input, p.mono]}
-											placeholder="edge.cdn.example.net"
-											value={form.proxyCnameTarget}
-											onInput={(e) => (form.proxyCnameTarget = (e.target as HTMLInputElement).value)}
-										/>
-									</div>
-									<div class={p.field}>
+									<div class={p.field} style={{ maxWidth: '320px' }}>
 										<label>{t('CNAME 扁平化模式', 'CNAME Flattening')}</label>
-										<select
-											class={p.select}
-											value={form.flattenMode}
-											onChange={(e) => (form.flattenMode = (e.target as HTMLSelectElement).value)}
+										<NativeSelect
+											modelValue={form.flattenMode}
+											onChange={(v: string) => (form.flattenMode = v)}
 										>
-											<option value="apex">{t('仅扁平化根域名 @ (推荐)', 'Flatten at apex (recommended)')}</option>
-											<option value="all">{t('扁平化所有 CNAME', 'Flatten all CNAMEs')}</option>
-											<option value="disabled">{t('关闭 (不允许根域名 CNAME)', 'Disabled')}</option>
-										</select>
+											<NativeSelectOption value="apex">{t('仅扁平化根域名 @ (推荐)', 'Flatten at apex (recommended)')}</NativeSelectOption>
+											<NativeSelectOption value="all">{t('扁平化所有 CNAME', 'Flatten all CNAMEs')}</NativeSelectOption>
+											<NativeSelectOption value="disabled">{t('关闭 (不允许根域名 CNAME)', 'Disabled')}</NativeSelectOption>
+										</NativeSelect>
 									</div>
 								</div>
 							</div>
@@ -385,34 +351,34 @@ export default defineComponent({
 								<div class={p.formGrid}>
 									<div class={p.field}>
 										<label>{t('服务器分组', 'Server Group')}</label>
-										<input
-											class={[p.input, p.mono]}
-											value={form.pattern}
-											onInput={(e) => (form.pattern = (e.target as HTMLInputElement).value)}
+										<Input
+											class={p.mono}
+											modelValue={form.pattern}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.pattern = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('主名称服务器 (Primary NS)', 'Primary NS')}</label>
-										<input
-											class={[p.input, p.mono]}
-											value={form.primaryNs}
-											onInput={(e) => (form.primaryNs = (e.target as HTMLInputElement).value)}
+										<Input
+											class={p.mono}
+											modelValue={form.primaryNs}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.primaryNs = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('管理员邮箱', 'Admin Email')}</label>
-										<input
-											class={[p.input, p.mono]}
-											value={form.adminEmail}
-											onInput={(e) => (form.adminEmail = (e.target as HTMLInputElement).value)}
+										<Input
+											class={p.mono}
+											modelValue={form.adminEmail}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.adminEmail = v) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>{t('名称服务器列表 (逗号分隔)', 'Nameservers')}</label>
-										<input
-											class={[p.input, p.mono]}
-											value={form.nameserversText}
-											onInput={(e) => (form.nameserversText = (e.target as HTMLInputElement).value)}
+										<Input
+											class={p.mono}
+											modelValue={form.nameserversText}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.nameserversText = v) }}
 										/>
 									</div>
 								</div>
@@ -420,47 +386,42 @@ export default defineComponent({
 								<div class={p.formGrid}>
 									<div class={p.field}>
 										<label>Default TTL (s)</label>
-										<input
+										<Input
 											type="number"
-											class={p.input}
-											value={form.defaultTtl}
-											onInput={(e) => (form.defaultTtl = Number((e.target as HTMLInputElement).value))}
+											modelValue={String(form.defaultTtl)}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.defaultTtl = Number(v)) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>SOA Refresh (s)</label>
-										<input
+										<Input
 											type="number"
-											class={p.input}
-											value={form.soaRefresh}
-											onInput={(e) => (form.soaRefresh = Number((e.target as HTMLInputElement).value))}
+											modelValue={String(form.soaRefresh)}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.soaRefresh = Number(v)) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>SOA Retry (s)</label>
-										<input
+										<Input
 											type="number"
-											class={p.input}
-											value={form.soaRetry}
-											onInput={(e) => (form.soaRetry = Number((e.target as HTMLInputElement).value))}
+											modelValue={String(form.soaRetry)}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.soaRetry = Number(v)) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>SOA Expire (s)</label>
-										<input
+										<Input
 											type="number"
-											class={p.input}
-											value={form.soaExpire}
-											onInput={(e) => (form.soaExpire = Number((e.target as HTMLInputElement).value))}
+											modelValue={String(form.soaExpire)}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.soaExpire = Number(v)) }}
 										/>
 									</div>
 									<div class={p.field}>
 										<label>SOA Minimum (s)</label>
-										<input
+										<Input
 											type="number"
-											class={p.input}
-											value={form.soaMinimum}
-											onInput={(e) => (form.soaMinimum = Number((e.target as HTMLInputElement).value))}
+											modelValue={String(form.soaMinimum)}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.soaMinimum = Number(v)) }}
 										/>
 									</div>
 								</div>
@@ -468,32 +429,34 @@ export default defineComponent({
 								<div class={p.formGrid}>
 									<div class={p.field}>
 										<label>{t('集群同步分组 (可选)', 'Cluster Sync Group')}</label>
-										<input
-											class={[p.input, p.mono]}
+										<Input
+											class={p.mono}
 											placeholder="default"
-											value={form.catalogGroup}
-											onInput={(e) => (form.catalogGroup = (e.target as HTMLInputElement).value)}
+											modelValue={form.catalogGroup}
+											{...{ 'onUpdate:modelValue': (v: string) => (form.catalogGroup = v) }}
 										/>
 									</div>
 									<div class={p.field}>
-										<label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', paddingTop: '20px' }}>
-											<input
-												type="checkbox"
-												checked={form.catalogEnabled}
-												onChange={(e) => (form.catalogEnabled = (e.target as HTMLInputElement).checked)}
+										<div class={p.toggleRow} style={{ paddingTop: '20px' }}>
+											<Switch
+												modelValue={form.catalogEnabled}
+												onChange={(v: boolean) => (form.catalogEnabled = v)}
 											/>
-											{t('自动同步到集群节点', 'Auto-sync across cluster nodes')}
-										</label>
+											<span onClick={() => (form.catalogEnabled = !form.catalogEnabled)}>
+												{t('自动同步到集群节点', 'Auto-sync across cluster nodes')}
+											</span>
+										</div>
 									</div>
 									<div class={p.field}>
-										<label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', paddingTop: '20px' }}>
-											<input
-												type="checkbox"
-												checked={form.paused}
-												onChange={(e) => (form.paused = (e.target as HTMLInputElement).checked)}
+										<div class={p.toggleRow} style={{ paddingTop: '20px' }}>
+											<Switch
+												modelValue={form.paused}
+												onChange={(v: boolean) => (form.paused = v)}
 											/>
-											{t('暂停该域名的解析同步', 'Pause DNS updates for this domain')}
-										</label>
+											<span onClick={() => (form.paused = !form.paused)}>
+												{t('暂停该域名的解析同步', 'Pause DNS updates for this domain')}
+											</span>
+										</div>
 									</div>
 								</div>
 							</div>

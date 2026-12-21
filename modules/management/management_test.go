@@ -46,7 +46,7 @@ func postLuxoJSON(t *testing.T, url string, payload map[string]any) map[string]a
 	return out
 }
 
-func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
+func TestEndToEndLuxoNSDPrimaryDNSSECRollback(t *testing.T) {
 	ctx := context.Background()
 	tmp := t.TempDir()
 
@@ -132,16 +132,14 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 		t.Fatalf("Luxo Binary call failed: status=%d body=%q", binResp.StatusCode, string(binBody))
 	}
 
-	// 3. Create Zone with Edge Proxy Pool via Manager/Luxo
+	// 3. Create Zone via Manager/Luxo
 	mgr := app.Manager()
 	pat := "secondary"
 	flat := "apex"
 	zone, err := mgr.CreateZone(ctx, dnsluxo.CreateZoneInput{
-		Name:          "cloud.example.test",
-		Pattern:       &pat,
-		FlattenMode:   &flat,
-		ProxyIpv4Pool: []string{"198.51.100.77"},
-		ProxyIpv6Pool: []string{"2001:db8::77"},
+		Name:        "cloud.example.test",
+		Pattern:     &pat,
+		FlattenMode: &flat,
 	})
 	if err != nil {
 		t.Fatalf("CreateZone: %v", err)
@@ -150,14 +148,13 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 		t.Fatalf("expected synced zone after creation, got %s (%+v)", zone.SyncStatus, zone.NodeStatuses)
 	}
 
-	// 4. Create DNS-only A record and Proxied ("Orange Cloud") A record
+	// 4. Create A and AAAA records
 	recDirect, err := mgr.CreateRecord(ctx, dnsluxo.SaveRecordInput{
 		ZoneId:     zone.Id,
 		Name:       "direct",
 		RecordType: "A",
 		Content:    "203.0.113.10",
 		Ttl:        1,
-		Proxied:    false,
 	})
 	if err != nil {
 		t.Fatalf("CreateRecord direct: %v", err)
@@ -165,13 +162,12 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 	_, err = mgr.CreateRecord(ctx, dnsluxo.SaveRecordInput{
 		ZoneId:     zone.Id,
 		Name:       "app",
-		RecordType: "A",
-		Content:    "10.20.30.40",
-		Ttl:        1,
-		Proxied:    true,
+		RecordType: "AAAA",
+		Content:    "2001:db8::40",
+		Ttl:        300,
 	})
 	if err != nil {
-		t.Fatalf("CreateRecord proxied: %v", err)
+		t.Fatalf("CreateRecord app AAAA: %v", err)
 	}
 
 	// 5. Query live simulated NSD node over real UDP DNS!
@@ -179,9 +175,9 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 	if directLookup.Error != "" || len(directLookup.Answers) != 1 || directLookup.Answers[0].Value != "203.0.113.10" {
 		t.Fatalf("live direct lookup failed: %+v", directLookup)
 	}
-	proxiedLookup := dnszone.Lookup(ctx, sim.DNSAddr(), "app.cloud.example.test", "A")
-	if proxiedLookup.Error != "" || len(proxiedLookup.Answers) != 1 || proxiedLookup.Answers[0].Value != "198.51.100.77" {
-		t.Fatalf("live proxied lookup failed (expected edge IP 198.51.100.77): %+v", proxiedLookup)
+	appLookup := dnszone.Lookup(ctx, sim.DNSAddr(), "app.cloud.example.test", "AAAA")
+	if appLookup.Error != "" || len(appLookup.Answers) != 1 || appLookup.Answers[0].Value != "2001:db8::40" {
+		t.Fatalf("live AAAA lookup failed: %+v", appLookup)
 	}
 
 	// 6. Enable DNSSEC and verify live DNSKEY served by NSD!
@@ -207,7 +203,6 @@ func TestEndToEndLuxoNSDPrimaryProxiedDNSSECRollback(t *testing.T) {
 		RecordType: "A",
 		Content:    "203.0.113.99",
 		Ttl:        300,
-		Proxied:    false,
 	})
 	if err != nil {
 		t.Fatalf("UpdateRecord: %v", err)

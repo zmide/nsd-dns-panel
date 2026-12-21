@@ -124,7 +124,6 @@ type ZoneSummary {
   paused: Boolean
   serial: Int
   recordCount: Int
-  proxiedCount: Int
   dnssecEnabled: Boolean
   flattenMode: String
   syncStatus: String
@@ -148,15 +147,11 @@ type ZoneDetail {
   soaMinimum: Int
   defaultTtl: Int
   flattenMode: String
-  proxyIpv4Pool: [String]
-  proxyIpv6Pool: [String]
-  proxyCnameTarget: String
   catalogEnabled: Boolean
   catalogGroup: String
   dnssecEnabled: Boolean
   nameservers: [String]
   recordCount: Int
-  proxiedCount: Int
   syncStatus: String
   nodeStatuses: [ZoneNodeSync]
   updatedAt: String
@@ -168,8 +163,6 @@ type CreateZoneInput {
   primaryNs: String?
   adminEmail: String?
   nameservers: [String]?
-  proxyIpv4Pool: [String]?
-  proxyIpv6Pool: [String]?
   flattenMode: String?
   bindContent: String?
 }
@@ -186,9 +179,6 @@ type UpdateZoneSettingsInput {
   soaMinimum: Int?
   defaultTtl: Int?
   flattenMode: String?
-  proxyIpv4Pool: [String]?
-  proxyIpv6Pool: [String]?
-  proxyCnameTarget: String?
   catalogEnabled: Boolean?
   catalogGroup: String?
   nameservers: [String]?
@@ -211,8 +201,6 @@ type DnsRecord {
   recordType: String
   content: String
   ttl: Int
-  proxied: Boolean
-  proxiable: Boolean
   priority: Int?
   dataJson: String
   comment: String
@@ -227,7 +215,6 @@ type ListRecordsInput {
   zoneId: String
   search: String?
   recordType: String?
-  proxiedFilter: String?
   tag: String?
   page: Int?
   pageSize: Int?
@@ -246,7 +233,6 @@ type SaveRecordInput {
   recordType: String
   content: String
   ttl: Int
-  proxied: Boolean
   priority: Int?
   dataJson: String?
   comment: String?
@@ -259,7 +245,6 @@ type BatchRecordsInput {
   action: String
   recordIds: [String]
   ttl: Int?
-  proxied: Boolean?
 }
 
 type BatchResult {

@@ -16,6 +16,9 @@ import {
 	XCircle,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import {
 	client,
 	errorMessage,
@@ -588,19 +591,18 @@ export default defineComponent({
 										</div>
 										<div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--cf-muted)' }}>
 											<span>{t('日志级别', 'Log Level')}</span>
-											<select
-												class={p.select}
-												style={{ height: '28px', fontSize: '12px' }}
+											<NativeSelect
+												size="sm"
 												disabled={opsLoading.value}
-												value={Number(node.verbosity)}
-												onChange={(e) => void changeVerbosity(Number((e.target as HTMLSelectElement).value))}
+												modelValue={String(Number(node.verbosity))}
+												onChange={(v: string) => void changeVerbosity(Number(v))}
 											>
 												{[0, 1, 2, 3, 4, 5].map((lvl) => (
-													<option key={lvl} value={lvl}>
+													<NativeSelectOption key={lvl} value={String(lvl)}>
 														Level {lvl}
-													</option>
+													</NativeSelectOption>
 												))}
-											</select>
+											</NativeSelect>
 										</div>
 									</div>
 
@@ -671,48 +673,46 @@ export default defineComponent({
 									<div class={p.formGrid}>
 										<div class={p.field}>
 											<label>{t('TSIG 密钥名称', 'Key Name')}</label>
-											<input
-												class={[p.input, p.mono]}
+											<Input
+												class={p.mono}
 												placeholder="xfr-key"
-												value={tsigForm.name}
-												onInput={(e) => (tsigForm.name = (e.target as HTMLInputElement).value)}
+												modelValue={tsigForm.name}
+												{...{ 'onUpdate:modelValue': (v: string) => (tsigForm.name = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('算法', 'Algorithm')}</label>
-											<select
-												class={p.select}
-												value={tsigForm.algorithm}
-												onChange={(e) => (tsigForm.algorithm = (e.target as HTMLSelectElement).value)}
+											<NativeSelect
+												modelValue={tsigForm.algorithm}
+												onChange={(v: string) => (tsigForm.algorithm = v)}
 											>
-												<option value="hmac-sha256">hmac-sha256</option>
-												<option value="hmac-sha512">hmac-sha512</option>
-												<option value="hmac-sha1">hmac-sha1</option>
-											</select>
+												<NativeSelectOption value="hmac-sha256">hmac-sha256</NativeSelectOption>
+												<NativeSelectOption value="hmac-sha512">hmac-sha512</NativeSelectOption>
+												<NativeSelectOption value="hmac-sha1">hmac-sha1</NativeSelectOption>
+											</NativeSelect>
 										</div>
 										<div class={p.field}>
 											<label>{t('Base64 密钥', 'Base64 Secret')}</label>
-											<input
-												class={[p.input, p.mono]}
+											<Input
+												class={p.mono}
 												placeholder="base64=="
-												value={tsigForm.secret}
-												onInput={(e) => (tsigForm.secret = (e.target as HTMLInputElement).value)}
+												modelValue={tsigForm.secret}
+												{...{ 'onUpdate:modelValue': (v: string) => (tsigForm.secret = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('关联域名 (可选)', 'Associate Domain (Optional)')}</label>
-											<select
-												class={p.select}
-												value={tsigForm.zone}
-												onChange={(e) => (tsigForm.zone = (e.target as HTMLSelectElement).value)}
+											<NativeSelect
+												modelValue={tsigForm.zone}
+												onChange={(v: string) => (tsigForm.zone = v)}
 											>
-												<option value="">{t('选择域名…', 'Select domain…')}</option>
+												<NativeSelectOption value="">{t('选择域名…', 'Select domain…')}</NativeSelectOption>
 												{zones.value.map((z) => (
-													<option key={z.id} value={z.name}>
+													<NativeSelectOption key={z.id} value={z.name}>
 														{z.name}
-													</option>
+													</NativeSelectOption>
 												))}
-											</select>
+											</NativeSelect>
 										</div>
 										<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
 											<Button size="sm" disabled={opsLoading.value} onClick={() => void submitTsig('add')}>
@@ -787,13 +787,14 @@ export default defineComponent({
 							{opsTab.value === 'cookie' && (
 								<div class={p.panelBody}>
 									<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-										<input
-											class={[p.input, p.mono]}
-											style={{ maxWidth: '340px' }}
-											placeholder={t('32 位十六进制 Secret（留空自动随机生成）', '32-hex secret (leave blank to auto-generate)')}
-											value={cookieSecretInput.value}
-											onInput={(e) => (cookieSecretInput.value = (e.target as HTMLInputElement).value)}
-										/>
+										<div style={{ width: '340px', maxWidth: '100%' }}>
+											<Input
+												class={p.mono}
+												placeholder={t('32 位十六进制 Secret（留空自动随机生成）', '32-hex secret (leave blank to auto-generate)')}
+												modelValue={cookieSecretInput.value}
+												{...{ 'onUpdate:modelValue': (v: string) => (cookieSecretInput.value = v) }}
+											/>
+										</div>
 										<Button size="sm" disabled={opsLoading.value} onClick={() => void runCookieAction('add')}>
 											{t('1. 添加 Staging Secret', '1. Add Staging')}
 										</Button>
@@ -870,35 +871,32 @@ export default defineComponent({
 									<div class={p.formGrid}>
 										<div class={p.field}>
 											<label>{t('服务器名称 *', 'Server Name *')}</label>
-											<input
+											<Input
 												required
-												class={p.input}
 												placeholder="nsd-edge-01"
-												value={nodeForm.name}
-												onInput={(e) => (nodeForm.name = (e.target as HTMLInputElement).value)}
+												modelValue={nodeForm.name}
+												{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.name = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('连接方式', 'Connection')}</label>
-											<select
-												class={p.select}
-												value={nodeForm.transport}
-												onChange={(e) => (nodeForm.transport = (e.target as HTMLSelectElement).value)}
+											<NativeSelect
+												modelValue={nodeForm.transport}
+												onChange={(v: string) => (nodeForm.transport = v)}
 											>
-												<option value="tls">{t('TLS 加密连接 (推荐)', 'TLS (Recommended)')}</option>
-												<option value="unix">{t('本机 Socket', 'Local Socket')}</option>
-											</select>
+												<NativeSelectOption value="tls">{t('TLS 加密连接 (推荐)', 'TLS (Recommended)')}</NativeSelectOption>
+												<NativeSelectOption value="unix">{t('本机 Socket', 'Local Socket')}</NativeSelectOption>
+											</NativeSelect>
 										</div>
 										<div class={p.field}>
 											<label>{t('同步方式', 'Sync Mode')}</label>
-											<select
-												class={p.select}
-												value={nodeForm.syncMode}
-												onChange={(e) => (nodeForm.syncMode = (e.target as HTMLSelectElement).value)}
+											<NativeSelect
+												modelValue={nodeForm.syncMode}
+												onChange={(v: string) => (nodeForm.syncMode = v)}
 											>
-												<option value="primary">{t('自动主从同步 (推荐)', 'Automatic Sync (Recommended)')}</option>
-												<option value="zonefile">{t('本地 Zone 文件重载', 'Local Zonefile Reload')}</option>
-											</select>
+												<NativeSelectOption value="primary">{t('自动主从同步 (推荐)', 'Automatic Sync (Recommended)')}</NativeSelectOption>
+												<NativeSelectOption value="zonefile">{t('本地 Zone 文件重载', 'Local Zonefile Reload')}</NativeSelectOption>
+											</NativeSelect>
 										</div>
 									</div>
 
@@ -909,39 +907,39 @@ export default defineComponent({
 													? t('Socket 文件路径 *', 'Socket Path *')
 													: t('控制地址 (host:port) *', 'Control Address (host:port) *')}
 											</label>
-											<input
+											<Input
 												required
-												class={[p.input, p.mono]}
+												class={p.mono}
 												placeholder={nodeForm.transport === 'unix' ? '/var/run/nsd-control.sock' : '127.0.0.1:8952'}
-												value={nodeForm.controlAddr}
-												onInput={(e) => (nodeForm.controlAddr = (e.target as HTMLInputElement).value)}
+												modelValue={nodeForm.controlAddr}
+												{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.controlAddr = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('DNS 解析地址 (用于解析测试)', 'DNS Address (for lookup tests)')}</label>
-											<input
-												class={[p.input, p.mono]}
+											<Input
+												class={p.mono}
 												placeholder="127.0.0.1:5353"
-												value={nodeForm.dnsAddr}
-												onInput={(e) => (nodeForm.dnsAddr = (e.target as HTMLInputElement).value)}
+												modelValue={nodeForm.dnsAddr}
+												{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.dnsAddr = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('默认分组', 'Default Group')}</label>
-											<input
-												class={[p.input, p.mono]}
+											<Input
+												class={p.mono}
 												placeholder="default"
-												value={nodeForm.defaultPattern}
-												onInput={(e) => (nodeForm.defaultPattern = (e.target as HTMLInputElement).value)}
+												modelValue={nodeForm.defaultPattern}
+												{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.defaultPattern = v) }}
 											/>
 										</div>
 										<div class={p.field}>
 											<label>{t('监控指标地址 (可选)', 'Metrics URL (Optional)')}</label>
-											<input
-												class={[p.input, p.mono]}
+											<Input
+												class={p.mono}
 												placeholder="http://127.0.0.1:9153/metrics"
-												value={nodeForm.metricsUrl}
-												onInput={(e) => (nodeForm.metricsUrl = (e.target as HTMLInputElement).value)}
+												modelValue={nodeForm.metricsUrl}
+												{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.metricsUrl = v) }}
 											/>
 										</div>
 									</div>
@@ -957,12 +955,12 @@ export default defineComponent({
 														<input type="file" style={{ display: 'none' }} onChange={(e) => void readPemFile(e, 'serverCertPem')} />
 													</label>
 												</label>
-												<textarea
-													class={p.textarea}
+												<Textarea
+													class={p.codeTextarea}
 													style={{ minHeight: '64px' }}
 													placeholder="-----BEGIN CERTIFICATE-----"
-													value={nodeForm.serverCertPem}
-													onInput={(e) => (nodeForm.serverCertPem = (e.target as HTMLTextAreaElement).value)}
+													modelValue={nodeForm.serverCertPem}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.serverCertPem = v) }}
 												/>
 											</div>
 											<div class={p.field}>
@@ -974,12 +972,12 @@ export default defineComponent({
 														<input type="file" style={{ display: 'none' }} onChange={(e) => void readPemFile(e, 'clientCertPem')} />
 													</label>
 												</label>
-												<textarea
-													class={p.textarea}
+												<Textarea
+													class={p.codeTextarea}
 													style={{ minHeight: '64px' }}
 													placeholder="-----BEGIN CERTIFICATE-----"
-													value={nodeForm.clientCertPem}
-													onInput={(e) => (nodeForm.clientCertPem = (e.target as HTMLTextAreaElement).value)}
+													modelValue={nodeForm.clientCertPem}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.clientCertPem = v) }}
 												/>
 											</div>
 											<div class={p.field}>
@@ -991,12 +989,12 @@ export default defineComponent({
 														<input type="file" style={{ display: 'none' }} onChange={(e) => void readPemFile(e, 'clientKeyPem')} />
 													</label>
 												</label>
-												<textarea
-													class={p.textarea}
+												<Textarea
+													class={p.codeTextarea}
 													style={{ minHeight: '64px' }}
 													placeholder="-----BEGIN PRIVATE KEY-----"
-													value={nodeForm.clientKeyPem}
-													onInput={(e) => (nodeForm.clientKeyPem = (e.target as HTMLTextAreaElement).value)}
+													modelValue={nodeForm.clientKeyPem}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.clientKeyPem = v) }}
 												/>
 											</div>
 										</>
@@ -1006,32 +1004,31 @@ export default defineComponent({
 										<div class={p.formGrid}>
 											<div class={p.field}>
 												<label>{t('同步认证 TSIG 密钥名 (可选)', 'Sync TSIG Key Name (Optional)')}</label>
-												<input
-													class={[p.input, p.mono]}
+												<Input
+													class={p.mono}
 													placeholder="sync-key"
-													value={nodeForm.tsigKeyName}
-													onInput={(e) => (nodeForm.tsigKeyName = (e.target as HTMLInputElement).value)}
+													modelValue={nodeForm.tsigKeyName}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.tsigKeyName = v) }}
 												/>
 											</div>
 											<div class={p.field}>
 												<label>{t('TSIG 算法', 'TSIG Algorithm')}</label>
-												<select
-													class={p.select}
-													value={nodeForm.tsigAlgorithm}
-													onChange={(e) => (nodeForm.tsigAlgorithm = (e.target as HTMLSelectElement).value)}
+												<NativeSelect
+													modelValue={nodeForm.tsigAlgorithm}
+													onChange={(v: string) => (nodeForm.tsigAlgorithm = v)}
 												>
-													<option value="hmac-sha256">hmac-sha256</option>
-													<option value="hmac-sha512">hmac-sha512</option>
-													<option value="hmac-sha1">hmac-sha1</option>
-												</select>
+													<NativeSelectOption value="hmac-sha256">hmac-sha256</NativeSelectOption>
+													<NativeSelectOption value="hmac-sha512">hmac-sha512</NativeSelectOption>
+													<NativeSelectOption value="hmac-sha1">hmac-sha1</NativeSelectOption>
+												</NativeSelect>
 											</div>
 											<div class={p.field}>
 												<label>{t('TSIG Base64 密钥 (可选)', 'TSIG Base64 Secret (Optional)')}</label>
-												<input
-													class={[p.input, p.mono]}
+												<Input
+													class={p.mono}
 													placeholder="base64=="
-													value={nodeForm.tsigSecret}
-													onInput={(e) => (nodeForm.tsigSecret = (e.target as HTMLInputElement).value)}
+													modelValue={nodeForm.tsigSecret}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.tsigSecret = v) }}
 												/>
 											</div>
 										</div>
@@ -1041,20 +1038,20 @@ export default defineComponent({
 										<div class={p.formGrid}>
 											<div class={p.field}>
 												<label>Zones Directory</label>
-												<input
-													class={[p.input, p.mono]}
+												<Input
+													class={p.mono}
 													placeholder="/var/nsd/zones"
-													value={nodeForm.zonesDir}
-													onInput={(e) => (nodeForm.zonesDir = (e.target as HTMLInputElement).value)}
+													modelValue={nodeForm.zonesDir}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.zonesDir = v) }}
 												/>
 											</div>
 											<div class={p.field}>
 												<label>Zonefile Template</label>
-												<input
-													class={[p.input, p.mono]}
+												<Input
+													class={p.mono}
 													placeholder="%s.zone"
-													value={nodeForm.zonefileTemplate}
-													onInput={(e) => (nodeForm.zonefileTemplate = (e.target as HTMLInputElement).value)}
+													modelValue={nodeForm.zonefileTemplate}
+													{...{ 'onUpdate:modelValue': (v: string) => (nodeForm.zonefileTemplate = v) }}
 												/>
 											</div>
 										</div>

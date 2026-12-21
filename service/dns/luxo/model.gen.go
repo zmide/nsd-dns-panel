@@ -126,7 +126,6 @@ type ZoneSummary struct {
 	Paused        bool     `json:"paused"`
 	Serial        int64    `json:"serial"`
 	RecordCount   int64    `json:"recordCount"`
-	ProxiedCount  int64    `json:"proxiedCount"`
 	DnssecEnabled bool     `json:"dnssecEnabled"`
 	FlattenMode   string   `json:"flattenMode"`
 	SyncStatus    string   `json:"syncStatus"`
@@ -137,63 +136,54 @@ type ZoneSummary struct {
 }
 
 type ZoneDetail struct {
-	Id               string         `json:"id"`
-	Name             string         `json:"name"`
-	Pattern          string         `json:"pattern"`
-	Paused           bool           `json:"paused"`
-	Serial           int64          `json:"serial"`
-	PrimaryNs        string         `json:"primaryNs"`
-	AdminEmail       string         `json:"adminEmail"`
-	SoaRefresh       int64          `json:"soaRefresh"`
-	SoaRetry         int64          `json:"soaRetry"`
-	SoaExpire        int64          `json:"soaExpire"`
-	SoaMinimum       int64          `json:"soaMinimum"`
-	DefaultTtl       int64          `json:"defaultTtl"`
-	FlattenMode      string         `json:"flattenMode"`
-	ProxyIpv4Pool    []string       `json:"proxyIpv4Pool"`
-	ProxyIpv6Pool    []string       `json:"proxyIpv6Pool"`
-	ProxyCnameTarget string         `json:"proxyCnameTarget"`
-	CatalogEnabled   bool           `json:"catalogEnabled"`
-	CatalogGroup     string         `json:"catalogGroup"`
-	DnssecEnabled    bool           `json:"dnssecEnabled"`
-	Nameservers      []string       `json:"nameservers"`
-	RecordCount      int64          `json:"recordCount"`
-	ProxiedCount     int64          `json:"proxiedCount"`
-	SyncStatus       string         `json:"syncStatus"`
-	NodeStatuses     []ZoneNodeSync `json:"nodeStatuses"`
-	UpdatedAt        string         `json:"updatedAt"`
+	Id             string         `json:"id"`
+	Name           string         `json:"name"`
+	Pattern        string         `json:"pattern"`
+	Paused         bool           `json:"paused"`
+	Serial         int64          `json:"serial"`
+	PrimaryNs      string         `json:"primaryNs"`
+	AdminEmail     string         `json:"adminEmail"`
+	SoaRefresh     int64          `json:"soaRefresh"`
+	SoaRetry       int64          `json:"soaRetry"`
+	SoaExpire      int64          `json:"soaExpire"`
+	SoaMinimum     int64          `json:"soaMinimum"`
+	DefaultTtl     int64          `json:"defaultTtl"`
+	FlattenMode    string         `json:"flattenMode"`
+	CatalogEnabled bool           `json:"catalogEnabled"`
+	CatalogGroup   string         `json:"catalogGroup"`
+	DnssecEnabled  bool           `json:"dnssecEnabled"`
+	Nameservers    []string       `json:"nameservers"`
+	RecordCount    int64          `json:"recordCount"`
+	SyncStatus     string         `json:"syncStatus"`
+	NodeStatuses   []ZoneNodeSync `json:"nodeStatuses"`
+	UpdatedAt      string         `json:"updatedAt"`
 }
 
 type CreateZoneInput struct {
-	Name          string   `json:"name"`
-	Pattern       *string  `json:"pattern"`
-	PrimaryNs     *string  `json:"primaryNs"`
-	AdminEmail    *string  `json:"adminEmail"`
-	Nameservers   []string `json:"nameservers"`
-	ProxyIpv4Pool []string `json:"proxyIpv4Pool"`
-	ProxyIpv6Pool []string `json:"proxyIpv6Pool"`
-	FlattenMode   *string  `json:"flattenMode"`
-	BindContent   *string  `json:"bindContent"`
+	Name        string   `json:"name"`
+	Pattern     *string  `json:"pattern"`
+	PrimaryNs   *string  `json:"primaryNs"`
+	AdminEmail  *string  `json:"adminEmail"`
+	Nameservers []string `json:"nameservers"`
+	FlattenMode *string  `json:"flattenMode"`
+	BindContent *string  `json:"bindContent"`
 }
 
 type UpdateZoneSettingsInput struct {
-	Id               string   `json:"id"`
-	Pattern          *string  `json:"pattern"`
-	Paused           *bool    `json:"paused"`
-	PrimaryNs        *string  `json:"primaryNs"`
-	AdminEmail       *string  `json:"adminEmail"`
-	SoaRefresh       *int64   `json:"soaRefresh"`
-	SoaRetry         *int64   `json:"soaRetry"`
-	SoaExpire        *int64   `json:"soaExpire"`
-	SoaMinimum       *int64   `json:"soaMinimum"`
-	DefaultTtl       *int64   `json:"defaultTtl"`
-	FlattenMode      *string  `json:"flattenMode"`
-	ProxyIpv4Pool    []string `json:"proxyIpv4Pool"`
-	ProxyIpv6Pool    []string `json:"proxyIpv6Pool"`
-	ProxyCnameTarget *string  `json:"proxyCnameTarget"`
-	CatalogEnabled   *bool    `json:"catalogEnabled"`
-	CatalogGroup     *string  `json:"catalogGroup"`
-	Nameservers      []string `json:"nameservers"`
+	Id             string   `json:"id"`
+	Pattern        *string  `json:"pattern"`
+	Paused         *bool    `json:"paused"`
+	PrimaryNs      *string  `json:"primaryNs"`
+	AdminEmail     *string  `json:"adminEmail"`
+	SoaRefresh     *int64   `json:"soaRefresh"`
+	SoaRetry       *int64   `json:"soaRetry"`
+	SoaExpire      *int64   `json:"soaExpire"`
+	SoaMinimum     *int64   `json:"soaMinimum"`
+	DefaultTtl     *int64   `json:"defaultTtl"`
+	FlattenMode    *string  `json:"flattenMode"`
+	CatalogEnabled *bool    `json:"catalogEnabled"`
+	CatalogGroup   *string  `json:"catalogGroup"`
+	Nameservers    []string `json:"nameservers"`
 }
 
 type SyncReport struct {
@@ -213,8 +203,6 @@ type DnsRecord struct {
 	RecordType      string   `json:"recordType"`
 	Content         string   `json:"content"`
 	Ttl             int64    `json:"ttl"`
-	Proxied         bool     `json:"proxied"`
-	Proxiable       bool     `json:"proxiable"`
 	Priority        *int64   `json:"priority"`
 	DataJson        string   `json:"dataJson"`
 	Comment         string   `json:"comment"`
@@ -226,13 +214,12 @@ type DnsRecord struct {
 }
 
 type ListRecordsInput struct {
-	ZoneId        string  `json:"zoneId"`
-	Search        *string `json:"search"`
-	RecordType    *string `json:"recordType"`
-	ProxiedFilter *string `json:"proxiedFilter"`
-	Tag           *string `json:"tag"`
-	Page          *int64  `json:"page"`
-	PageSize      *int64  `json:"pageSize"`
+	ZoneId     string  `json:"zoneId"`
+	Search     *string `json:"search"`
+	RecordType *string `json:"recordType"`
+	Tag        *string `json:"tag"`
+	Page       *int64  `json:"page"`
+	PageSize   *int64  `json:"pageSize"`
 }
 
 type RecordListResult struct {
@@ -248,7 +235,6 @@ type SaveRecordInput struct {
 	RecordType string   `json:"recordType"`
 	Content    string   `json:"content"`
 	Ttl        int64    `json:"ttl"`
-	Proxied    bool     `json:"proxied"`
 	Priority   *int64   `json:"priority"`
 	DataJson   *string  `json:"dataJson"`
 	Comment    *string  `json:"comment"`
@@ -261,7 +247,6 @@ type BatchRecordsInput struct {
 	Action    string   `json:"action"`
 	RecordIds []string `json:"recordIds"`
 	Ttl       *int64   `json:"ttl"`
-	Proxied   *bool    `json:"proxied"`
 }
 
 type BatchResult struct {

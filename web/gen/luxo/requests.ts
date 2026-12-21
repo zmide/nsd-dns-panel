@@ -732,15 +732,6 @@ function write$BatchRecordsInput(enc: Encoder, value: Types.BatchRecordsInput): 
         }
       }
     }
-    { const value = source["proxied"]
-      if (value !== undefined) {
-        enc.writeVarint(5)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-          enc.writeBool(booleanFromJSON(value))
-        }
-      }
-    }
   enc.writeEnd()
 }
 
@@ -781,13 +772,6 @@ function write$SaveRecordInput(enc: Encoder, value: Types.SaveRecordInput): void
         enc.writeVarint(5)
         if (value === null) throw new TypeError("ttl is not nullable")
           enc.writeSvarint(value)
-      }
-    }
-    { const value = source["proxied"]
-      if (value !== undefined) {
-        enc.writeVarint(6)
-        if (value === null) throw new TypeError("proxied is not nullable")
-          enc.writeBool(booleanFromJSON(value))
       }
     }
     { const value = source["priority"]
@@ -893,32 +877,6 @@ function write$CreateZoneInput(enc: Encoder, value: Types.CreateZoneInput): void
         }
       }
     }
-    { const value = source["proxyIpv4Pool"]
-      if (value !== undefined) {
-        enc.writeVarint(6)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-        if (!Array.isArray(value)) throw new TypeError("proxyIpv4Pool must be a list")
-        enc.writeArrayHeader(value.length)
-        for (const item of value) {
-          enc.writeString(stringFromJSON(item))
-        }
-        }
-      }
-    }
-    { const value = source["proxyIpv6Pool"]
-      if (value !== undefined) {
-        enc.writeVarint(7)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-        if (!Array.isArray(value)) throw new TypeError("proxyIpv6Pool must be a list")
-        enc.writeArrayHeader(value.length)
-        for (const item of value) {
-          enc.writeString(stringFromJSON(item))
-        }
-        }
-      }
-    }
     { const value = source["flattenMode"]
       if (value !== undefined) {
         enc.writeVarint(8)
@@ -942,7 +900,7 @@ function write$CreateZoneInput(enc: Encoder, value: Types.CreateZoneInput): void
 
 function write$ListRecordsInput(enc: Encoder, value: Types.ListRecordsInput): void {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError("ListRecordsInput must be an object")
-  enc.writeVarint((value["zoneId"] == null ? 0 : utf8Length(stringFromJSON(value["zoneId"]))) + (value["search"] == null ? 0 : utf8Length(stringFromJSON(value["search"]))) + (value["recordType"] == null ? 0 : utf8Length(stringFromJSON(value["recordType"]))) + (value["proxiedFilter"] == null ? 0 : utf8Length(stringFromJSON(value["proxiedFilter"]))) + (value["tag"] == null ? 0 : utf8Length(stringFromJSON(value["tag"]))))
+  enc.writeVarint((value["zoneId"] == null ? 0 : utf8Length(stringFromJSON(value["zoneId"]))) + (value["search"] == null ? 0 : utf8Length(stringFromJSON(value["search"]))) + (value["recordType"] == null ? 0 : utf8Length(stringFromJSON(value["recordType"]))) + (value["tag"] == null ? 0 : utf8Length(stringFromJSON(value["tag"]))))
   const source = value
     { const value = source["zoneId"]
       if (value !== undefined) {
@@ -963,15 +921,6 @@ function write$ListRecordsInput(enc: Encoder, value: Types.ListRecordsInput): vo
     { const value = source["recordType"]
       if (value !== undefined) {
         enc.writeVarint(3)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-          enc.writeString(stringFromJSON(value))
-        }
-      }
-    }
-    { const value = source["proxiedFilter"]
-      if (value !== undefined) {
-        enc.writeVarint(4)
         if (value === null) { enc.writeBool(false) } else {
           enc.writeBool(true)
           enc.writeString(stringFromJSON(value))
@@ -1208,7 +1157,7 @@ function write$SaveNodeInput(enc: Encoder, value: Types.SaveNodeInput): void {
 
 function write$UpdateZoneSettingsInput(enc: Encoder, value: Types.UpdateZoneSettingsInput): void {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError("UpdateZoneSettingsInput must be an object")
-  enc.writeVarint((value["id"] == null ? 0 : utf8Length(stringFromJSON(value["id"]))) + (value["pattern"] == null ? 0 : utf8Length(stringFromJSON(value["pattern"]))) + (value["primaryNs"] == null ? 0 : utf8Length(stringFromJSON(value["primaryNs"]))) + (value["adminEmail"] == null ? 0 : utf8Length(stringFromJSON(value["adminEmail"]))) + (value["flattenMode"] == null ? 0 : utf8Length(stringFromJSON(value["flattenMode"]))) + (value["proxyCnameTarget"] == null ? 0 : utf8Length(stringFromJSON(value["proxyCnameTarget"]))) + (value["catalogGroup"] == null ? 0 : utf8Length(stringFromJSON(value["catalogGroup"]))))
+  enc.writeVarint((value["id"] == null ? 0 : utf8Length(stringFromJSON(value["id"]))) + (value["pattern"] == null ? 0 : utf8Length(stringFromJSON(value["pattern"]))) + (value["primaryNs"] == null ? 0 : utf8Length(stringFromJSON(value["primaryNs"]))) + (value["adminEmail"] == null ? 0 : utf8Length(stringFromJSON(value["adminEmail"]))) + (value["flattenMode"] == null ? 0 : utf8Length(stringFromJSON(value["flattenMode"]))) + (value["catalogGroup"] == null ? 0 : utf8Length(stringFromJSON(value["catalogGroup"]))))
   const source = value
     { const value = source["id"]
       if (value !== undefined) {
@@ -1301,41 +1250,6 @@ function write$UpdateZoneSettingsInput(enc: Encoder, value: Types.UpdateZoneSett
     { const value = source["flattenMode"]
       if (value !== undefined) {
         enc.writeVarint(11)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-          enc.writeString(stringFromJSON(value))
-        }
-      }
-    }
-    { const value = source["proxyIpv4Pool"]
-      if (value !== undefined) {
-        enc.writeVarint(12)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-        if (!Array.isArray(value)) throw new TypeError("proxyIpv4Pool must be a list")
-        enc.writeArrayHeader(value.length)
-        for (const item of value) {
-          enc.writeString(stringFromJSON(item))
-        }
-        }
-      }
-    }
-    { const value = source["proxyIpv6Pool"]
-      if (value !== undefined) {
-        enc.writeVarint(13)
-        if (value === null) { enc.writeBool(false) } else {
-          enc.writeBool(true)
-        if (!Array.isArray(value)) throw new TypeError("proxyIpv6Pool must be a list")
-        enc.writeArrayHeader(value.length)
-        for (const item of value) {
-          enc.writeString(stringFromJSON(item))
-        }
-        }
-      }
-    }
-    { const value = source["proxyCnameTarget"]
-      if (value !== undefined) {
-        enc.writeVarint(14)
         if (value === null) { enc.writeBool(false) } else {
           enc.writeBool(true)
           enc.writeString(stringFromJSON(value))

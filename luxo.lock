@@ -100,16 +100,17 @@
         "zoneId": 1,
         "action": 2,
         "recordIds": 3,
-        "ttl": 4,
-        "proxied": 5
+        "ttl": 4
       },
       "field_types": {
         "action": "String",
-        "proxied": "Boolean?",
         "recordIds": "[String]",
         "ttl": "Int?",
         "zoneId": "String"
-      }
+      },
+      "reserved": [
+        5
+      ]
     },
     "BatchResult": {
       "next_id": 4,
@@ -218,8 +219,6 @@
         "primaryNs": 3,
         "adminEmail": 4,
         "nameservers": 5,
-        "proxyIpv4Pool": 6,
-        "proxyIpv6Pool": 7,
         "flattenMode": 8,
         "bindContent": 9
       },
@@ -230,10 +229,12 @@
         "name": "String",
         "nameservers": "[String]?",
         "pattern": "String?",
-        "primaryNs": "String?",
-        "proxyIpv4Pool": "[String]?",
-        "proxyIpv6Pool": "[String]?"
-      }
+        "primaryNs": "String?"
+      },
+      "reserved": [
+        6,
+        7
+      ]
     },
     "DnsRecord": {
       "next_id": 18,
@@ -245,8 +246,6 @@
         "recordType": 5,
         "content": 6,
         "ttl": 7,
-        "proxied": 8,
-        "proxiable": 9,
         "priority": 10,
         "dataJson": 11,
         "comment": 12,
@@ -267,14 +266,16 @@
         "id": "String",
         "name": "String",
         "priority": "Int?",
-        "proxiable": "Boolean",
-        "proxied": "Boolean",
         "recordType": "String",
         "tags": "[String]",
         "ttl": "Int",
         "updatedAt": "String",
         "zoneId": "String"
-      }
+      },
+      "reserved": [
+        8,
+        9
+      ]
     },
     "DnssecStatus": {
       "next_id": 15,
@@ -317,7 +318,6 @@
         "zoneId": 1,
         "search": 2,
         "recordType": 3,
-        "proxiedFilter": 4,
         "tag": 5,
         "page": 6,
         "pageSize": 7
@@ -325,12 +325,14 @@
       "field_types": {
         "page": "Int?",
         "pageSize": "Int?",
-        "proxiedFilter": "String?",
         "recordType": "String?",
         "search": "String?",
         "tag": "String?",
         "zoneId": "String"
-      }
+      },
+      "reserved": [
+        4
+      ]
     },
     "LookupAnswer": {
       "next_id": 5,
@@ -612,7 +614,6 @@
         "recordType": 3,
         "content": 4,
         "ttl": 5,
-        "proxied": 6,
         "priority": 7,
         "dataJson": 8,
         "comment": 9,
@@ -626,12 +627,14 @@
         "disabled": "Boolean?",
         "name": "String",
         "priority": "Int?",
-        "proxied": "Boolean",
         "recordType": "String",
         "tags": "[String]?",
         "ttl": "Int",
         "zoneId": "String"
-      }
+      },
+      "reserved": [
+        6
+      ]
     },
     "SyncReport": {
       "next_id": 7,
@@ -723,9 +726,6 @@
         "soaMinimum": 9,
         "defaultTtl": 10,
         "flattenMode": 11,
-        "proxyIpv4Pool": 12,
-        "proxyIpv6Pool": 13,
-        "proxyCnameTarget": 14,
         "catalogEnabled": 15,
         "catalogGroup": 16,
         "nameservers": 17
@@ -741,14 +741,16 @@
         "pattern": "String?",
         "paused": "Boolean?",
         "primaryNs": "String?",
-        "proxyCnameTarget": "String?",
-        "proxyIpv4Pool": "[String]?",
-        "proxyIpv6Pool": "[String]?",
         "soaExpire": "Int?",
         "soaMinimum": "Int?",
         "soaRefresh": "Int?",
         "soaRetry": "Int?"
-      }
+      },
+      "reserved": [
+        12,
+        13,
+        14
+      ]
     },
     "ZoneDetail": {
       "next_id": 26,
@@ -766,15 +768,11 @@
         "soaMinimum": 11,
         "defaultTtl": 12,
         "flattenMode": 13,
-        "proxyIpv4Pool": 14,
-        "proxyIpv6Pool": 15,
-        "proxyCnameTarget": 16,
         "catalogEnabled": 17,
         "catalogGroup": 18,
         "dnssecEnabled": 19,
         "nameservers": 20,
         "recordCount": 21,
-        "proxiedCount": 22,
         "syncStatus": 23,
         "nodeStatuses": 24,
         "updatedAt": 25
@@ -793,10 +791,6 @@
         "pattern": "String",
         "paused": "Boolean",
         "primaryNs": "String",
-        "proxiedCount": "Int",
-        "proxyCnameTarget": "String",
-        "proxyIpv4Pool": "[String]",
-        "proxyIpv6Pool": "[String]",
         "recordCount": "Int",
         "serial": "Int",
         "soaExpire": "Int",
@@ -805,7 +799,13 @@
         "soaRetry": "Int",
         "syncStatus": "String",
         "updatedAt": "String"
-      }
+      },
+      "reserved": [
+        14,
+        15,
+        16,
+        22
+      ]
     },
     "ZoneNodeSync": {
       "next_id": 8,
@@ -862,7 +862,6 @@
         "paused": 4,
         "serial": 5,
         "recordCount": 6,
-        "proxiedCount": 7,
         "dnssecEnabled": 8,
         "flattenMode": 9,
         "syncStatus": 10,
@@ -879,14 +878,16 @@
         "nameservers": "[String]",
         "pattern": "String",
         "paused": "Boolean",
-        "proxiedCount": "Int",
         "recordCount": "Int",
         "serial": "Int",
         "syncStatus": "String",
         "syncedNodes": "Int",
         "totalNodes": "Int",
         "updatedAt": "String"
-      }
+      },
+      "reserved": [
+        7
+      ]
     }
   },
   "apis": {

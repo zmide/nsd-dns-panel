@@ -10,13 +10,11 @@ import (
 	"github.com/miekg/dns"
 )
 
-func TestCompileZoneProxiedFlatteningAndDNSSEC(t *testing.T) {
+func TestCompileZoneFlatteningAndDNSSEC(t *testing.T) {
 	zone := ZoneConfig{
-		Name:          "example.com",
-		Serial:        NextSerial(0, time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)),
-		FlattenMode:   "apex",
-		ProxyIPv4Pool: []string{"198.51.100.10", "198.51.100.11"},
-		ProxyIPv6Pool: []string{"2001:db8::10"},
+		Name:        "example.com",
+		Serial:      NextSerial(0, time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)),
+		FlattenMode: "apex",
 	}
 	if zone.Serial != 2026122101 {
 		t.Fatalf("unexpected serial %d", zone.Serial)
@@ -25,7 +23,7 @@ func TestCompileZoneProxiedFlatteningAndDNSSEC(t *testing.T) {
 	prio := 10
 	records := []Record{
 		{ID: "1", Name: "@", Type: "CNAME", Content: "origin-lb.cloud.net", TTL: AutoTTL, FlattenedIPs: []string{"203.0.113.5"}},
-		{ID: "2", Name: "api", Type: "A", Content: "10.0.0.5", TTL: AutoTTL, Proxied: true},
+		{ID: "2", Name: "api", Type: "A", Content: "10.0.0.5", TTL: AutoTTL},
 		{ID: "3", Name: "mail", Type: "MX", Content: "mail.example.com", Priority: &prio, TTL: 3600},
 		{ID: "4", Name: "_sip._tcp", Type: "SRV", DataJSON: `{"priority":10,"weight":60,"port":5060,"target":"sip.example.com"}`, TTL: 300},
 		{ID: "5", Name: "@", Type: "CAA", DataJSON: `{"flags":0,"tag":"issue","value":"letsencrypt.org"}`, TTL: 300},
@@ -54,19 +52,15 @@ func TestCompileZoneProxiedFlatteningAndDNSSEC(t *testing.T) {
 		t.Fatalf("CompileZone: %v", err)
 	}
 
-	var sawProxyV4, sawProxyV6, sawFlattenedApex, sawRRSIG, sawDNSKEY, sawNSEC bool
+	var sawDirectA, sawFlattenedApex, sawRRSIG, sawDNSKEY, sawNSEC bool
 	for _, rr := range rrs {
 		switch v := rr.(type) {
 		case *dns.A:
-			if v.Hdr.Name == "api.example.com." && v.A.String() == "198.51.100.10" {
-				sawProxyV4 = true
+			if v.Hdr.Name == "api.example.com." && v.A.String() == "10.0.0.5" {
+				sawDirectA = true
 			}
 			if v.Hdr.Name == "example.com." && v.A.String() == "203.0.113.5" {
 				sawFlattenedApex = true
-			}
-		case *dns.AAAA:
-			if v.Hdr.Name == "api.example.com." && v.AAAA.String() == "2001:db8::10" {
-				sawProxyV6 = true
 			}
 		case *dns.RRSIG:
 			sawRRSIG = true
@@ -76,9 +70,9 @@ func TestCompileZoneProxiedFlatteningAndDNSSEC(t *testing.T) {
 			sawNSEC = true
 		}
 	}
-	if !sawProxyV4 || !sawProxyV6 || !sawFlattenedApex || !sawRRSIG || !sawDNSKEY || !sawNSEC {
-		t.Fatalf("missing compiled features: proxyV4=%v proxyV6=%v flat=%v rrsig=%v dnskey=%v nsec=%v",
-			sawProxyV4, sawProxyV6, sawFlattenedApex, sawRRSIG, sawDNSKEY, sawNSEC)
+	if !sawDirectA || !sawFlattenedApex || !sawRRSIG || !sawDNSKEY || !sawNSEC {
+		t.Fatalf("missing compiled features: directA=%v flat=%v rrsig=%v dnskey=%v nsec=%v",
+			sawDirectA, sawFlattenedApex, sawRRSIG, sawDNSKEY, sawNSEC)
 	}
 
 	// Verify BIND export & import preview round-trip.

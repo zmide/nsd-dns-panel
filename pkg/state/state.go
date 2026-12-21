@@ -40,7 +40,7 @@ type NodeEntity struct {
 	UpdatedAt          time.Time
 }
 
-// ZoneEntity is a persisted Cloudflare-style authoritative DNS zone.
+// ZoneEntity is a persisted authoritative DNS zone.
 type ZoneEntity struct {
 	ID               string
 	Name             string
@@ -55,9 +55,6 @@ type ZoneEntity struct {
 	SOAMinimum       uint32
 	DefaultTTL       uint32
 	FlattenMode      string
-	ProxyIPv4Pool    []string
-	ProxyIPv6Pool    []string
-	ProxyCNAMETarget string
 	CatalogEnabled   bool
 	CatalogGroup     string
 	DNSSECEnabled    bool
@@ -78,7 +75,6 @@ type DNSRecordEntity struct {
 	RecordType   string
 	Content      string
 	TTL          uint32
-	Proxied      bool
 	Priority     *int
 	DataJSON     string
 	Comment      string
@@ -156,13 +152,12 @@ type AuditLogEntity struct {
 
 // RecordFilter filters DNSRecordEntity queries.
 type RecordFilter struct {
-	ZoneID        string
-	Search        string
-	RecordType    string
-	ProxiedFilter string // "", "proxied", "dns_only"
-	Tag           string
-	Page          int
-	PageSize      int
+	ZoneID     string
+	Search     string
+	RecordType string
+	Tag        string
+	Page       int
+	PageSize   int
 }
 
 // Store defines the persistence contract implemented by state.sqlite and state.memory.

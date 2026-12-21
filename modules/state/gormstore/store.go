@@ -257,9 +257,6 @@ func zoneToRow(z state.ZoneEntity) ZoneRow {
 		SOAMinimum:       z.SOAMinimum,
 		DefaultTTL:       z.DefaultTTL,
 		FlattenMode:      z.FlattenMode,
-		ProxyIPv4JSON:    encodeSlice(z.ProxyIPv4Pool),
-		ProxyIPv6JSON:    encodeSlice(z.ProxyIPv6Pool),
-		ProxyCNAMETarget: z.ProxyCNAMETarget,
 		CatalogEnabled:   z.CatalogEnabled,
 		CatalogGroup:     z.CatalogGroup,
 		DNSSECEnabled:    z.DNSSECEnabled,
@@ -288,9 +285,6 @@ func zoneFromRow(r ZoneRow) state.ZoneEntity {
 		SOAMinimum:       r.SOAMinimum,
 		DefaultTTL:       r.DefaultTTL,
 		FlattenMode:      r.FlattenMode,
-		ProxyIPv4Pool:    decodeSlice(r.ProxyIPv4JSON),
-		ProxyIPv6Pool:    decodeSlice(r.ProxyIPv6JSON),
-		ProxyCNAMETarget: r.ProxyCNAMETarget,
 		CatalogEnabled:   r.CatalogEnabled,
 		CatalogGroup:     r.CatalogGroup,
 		DNSSECEnabled:    r.DNSSECEnabled,
@@ -310,12 +304,6 @@ func (s *Store) ListRecords(ctx context.Context, filter state.RecordFilter) ([]s
 	q := s.db.WithContext(ctx).Model(&DNSRecordRow{}).Where("zone_id = ?", filter.ZoneID)
 	if rt := strings.ToUpper(strings.TrimSpace(filter.RecordType)); rt != "" && rt != "ALL" {
 		q = q.Where("record_type = ?", rt)
-	}
-	switch strings.ToLower(strings.TrimSpace(filter.ProxiedFilter)) {
-	case "proxied":
-		q = q.Where("proxied = ?", true)
-	case "dns_only":
-		q = q.Where("proxied = ?", false)
 	}
 	if tag := strings.TrimSpace(filter.Tag); tag != "" {
 		q = q.Where("tags_json LIKE ?", "%"+tag+"%")
@@ -436,7 +424,6 @@ func recordToRow(r state.DNSRecordEntity) DNSRecordRow {
 		RecordType:       r.RecordType,
 		Content:          r.Content,
 		TTL:              r.TTL,
-		Proxied:          r.Proxied,
 		Priority:         r.Priority,
 		DataJSON:         r.DataJSON,
 		Comment:          r.Comment,
@@ -456,7 +443,6 @@ func recordFromRow(r DNSRecordRow) state.DNSRecordEntity {
 		RecordType:   r.RecordType,
 		Content:      r.Content,
 		TTL:          r.TTL,
-		Proxied:      r.Proxied,
 		Priority:     r.Priority,
 		DataJSON:     r.DataJSON,
 		Comment:      r.Comment,

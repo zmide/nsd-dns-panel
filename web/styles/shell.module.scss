@@ -52,22 +52,23 @@
 }
 
 .zonePicker {
-	background: var(--cf-bg);
-	border: 1px solid var(--cf-border);
-	border-radius: 8px;
-	padding: 7px 10px;
+	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	position: relative;
-	select {
+	.zonePickerIcon {
+		position: absolute;
+		left: 10px;
+		z-index: 1;
+		color: var(--cf-muted);
+		pointer-events: none;
+	}
+	> :global(div:has(> [data-slot='native-select'])) {
 		width: 100%;
-		border: 0;
-		background: transparent;
+	}
+	.zonePickerSelect {
+		padding-left: 32px;
 		font-weight: 600;
-		font-size: 13px;
-		outline: none;
-		cursor: pointer;
+		background-color: var(--cf-bg);
 	}
 }
 

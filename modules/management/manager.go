@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
-	"net"
 	"slices"
 	"strconv"
 	"strings"
@@ -637,13 +636,10 @@ func zoneEntityToConfig(z state.ZoneEntity) dnszone.ZoneConfig {
 		SOARetry:         z.SOARetry,
 		SOAExpire:        z.SOAExpire,
 		SOAMinimum:       z.SOAMinimum,
-		DefaultTTL:       z.DefaultTTL,
-		FlattenMode:      z.FlattenMode,
-		ProxyIPv4Pool:    z.ProxyIPv4Pool,
-		ProxyIPv6Pool:    z.ProxyIPv6Pool,
-		ProxyCNAMETarget: z.ProxyCNAMETarget,
-		Nameservers:      z.Nameservers,
-		Paused:           z.Paused,
+		DefaultTTL:  z.DefaultTTL,
+		FlattenMode: z.FlattenMode,
+		Nameservers: z.Nameservers,
+		Paused:      z.Paused,
 	}.WithDefaults()
 }
 
@@ -656,7 +652,6 @@ func toLogicalRecords(rows []state.DNSRecordEntity) []dnszone.Record {
 			Type:         r.RecordType,
 			Content:      r.Content,
 			TTL:          r.TTL,
-			Proxied:      r.Proxied,
 			Priority:     r.Priority,
 			DataJSON:     r.DataJSON,
 			Comment:      r.Comment,
@@ -1205,12 +1200,6 @@ func (m *Manager) ListZones(ctx context.Context, search *string) ([]dnsluxo.Zone
 	out := make([]dnsluxo.ZoneSummary, 0, len(zones))
 	for _, z := range zones {
 		recs, _ := m.store.ListAllZoneRecords(ctx, z.ID)
-		var proxied int64
-		for _, r := range recs {
-			if r.Proxied {
-				proxied++
-			}
-		}
 		out = append(out, dnsluxo.ZoneSummary{
 			Id:            z.ID,
 			Name:          z.Name,
@@ -1218,7 +1207,6 @@ func (m *Manager) ListZones(ctx context.Context, search *string) ([]dnsluxo.Zone
 			Paused:        z.Paused,
 			Serial:        int64(z.Serial),
 			RecordCount:   int64(len(recs)),
-			ProxiedCount:  proxied,
 			DnssecEnabled: z.DNSSECEnabled,
 			FlattenMode:   z.FlattenMode,
 			SyncStatus:    z.SyncStatus,
@@ -1249,13 +1237,11 @@ func (m *Manager) CreateZone(ctx context.Context, in dnsluxo.CreateZoneInput) (d
 	}
 
 	def := (dnszone.ZoneConfig{
-		Name:          name,
-		PrimaryNS:     derefStr(in.PrimaryNs),
-		AdminEmail:    derefStr(in.AdminEmail),
-		Nameservers:   in.Nameservers,
-		ProxyIPv4Pool: in.ProxyIpv4Pool,
-		ProxyIPv6Pool: in.ProxyIpv6Pool,
-		FlattenMode:   derefStr(in.FlattenMode),
+		Name:        name,
+		PrimaryNS:   derefStr(in.PrimaryNs),
+		AdminEmail:  derefStr(in.AdminEmail),
+		Nameservers: in.Nameservers,
+		FlattenMode: derefStr(in.FlattenMode),
 	}).WithDefaults()
 
 	pat := strings.TrimSpace(derefStr(in.Pattern))
@@ -1263,22 +1249,20 @@ func (m *Manager) CreateZone(ctx context.Context, in dnsluxo.CreateZoneInput) (d
 		pat = "secondary"
 	}
 	z := &state.ZoneEntity{
-		ID:            uuid.NewString(),
-		Name:          def.Name,
-		Pattern:       pat,
-		Serial:        dnszone.NextSerial(0, time.Now().UTC()),
-		PrimaryNS:     def.PrimaryNS,
-		AdminEmail:    def.AdminEmail,
-		SOARefresh:    def.SOARefresh,
-		SOARetry:      def.SOARetry,
-		SOAExpire:     def.SOAExpire,
-		SOAMinimum:    def.SOAMinimum,
-		DefaultTTL:    def.DefaultTTL,
-		FlattenMode:   def.FlattenMode,
-		ProxyIPv4Pool: def.ProxyIPv4Pool,
-		ProxyIPv6Pool: def.ProxyIPv6Pool,
-		Nameservers:   def.Nameservers,
-		SyncStatus:    "syncing",
+		ID:          uuid.NewString(),
+		Name:        def.Name,
+		Pattern:     pat,
+		Serial:      dnszone.NextSerial(0, time.Now().UTC()),
+		PrimaryNS:   def.PrimaryNS,
+		AdminEmail:  def.AdminEmail,
+		SOARefresh:  def.SOARefresh,
+		SOARetry:    def.SOARetry,
+		SOAExpire:   def.SOAExpire,
+		SOAMinimum:  def.SOAMinimum,
+		DefaultTTL:  def.DefaultTTL,
+		FlattenMode: def.FlattenMode,
+		Nameservers: def.Nameservers,
+		SyncStatus:  "syncing",
 	}
 	if err := m.store.SaveZone(ctx, z); err != nil {
 		return dnsluxo.ZoneDetail{}, err
@@ -1343,27 +1327,6 @@ func (m *Manager) UpdateZoneSettings(ctx context.Context, in dnsluxo.UpdateZoneS
 	}
 	if in.FlattenMode != nil && strings.TrimSpace(*in.FlattenMode) != "" {
 		z.FlattenMode = strings.TrimSpace(*in.FlattenMode)
-	}
-	if in.ProxyIpv4Pool != nil {
-		for _, ip := range in.ProxyIpv4Pool {
-			p := net.ParseIP(strings.TrimSpace(ip))
-			if p == nil || p.To4() == nil {
-				return dnsluxo.ZoneDetail{}, fmt.Errorf("invalid IPv4 proxy address %q", ip)
-			}
-		}
-		z.ProxyIPv4Pool = in.ProxyIpv4Pool
-	}
-	if in.ProxyIpv6Pool != nil {
-		for _, ip := range in.ProxyIpv6Pool {
-			p := net.ParseIP(strings.TrimSpace(ip))
-			if p == nil || p.To4() != nil {
-				return dnsluxo.ZoneDetail{}, fmt.Errorf("invalid IPv6 proxy address %q", ip)
-			}
-		}
-		z.ProxyIPv6Pool = in.ProxyIpv6Pool
-	}
-	if in.ProxyCnameTarget != nil {
-		z.ProxyCNAMETarget = strings.TrimSpace(*in.ProxyCnameTarget)
 	}
 	if in.CatalogEnabled != nil {
 		z.CatalogEnabled = *in.CatalogEnabled
@@ -1606,13 +1569,12 @@ func (m *Manager) ListRecords(ctx context.Context, in dnsluxo.ListRecordsInput) 
 		pageSize = int(*in.PageSize)
 	}
 	rows, total, err := m.store.ListRecords(ctx, state.RecordFilter{
-		ZoneID:        in.ZoneId,
-		Search:        derefStr(in.Search),
-		RecordType:    derefStr(in.RecordType),
-		ProxiedFilter: derefStr(in.ProxiedFilter),
-		Tag:           derefStr(in.Tag),
-		Page:          page,
-		PageSize:      pageSize,
+		ZoneID:     in.ZoneId,
+		Search:     derefStr(in.Search),
+		RecordType: derefStr(in.RecordType),
+		Tag:        derefStr(in.Tag),
+		Page:       page,
+		PageSize:   pageSize,
 	})
 	if err != nil {
 		return dnsluxo.RecordListResult{}, err
@@ -1673,7 +1635,6 @@ func (m *Manager) saveRecord(ctx context.Context, id string, in dnsluxo.SaveReco
 		Type:     rt,
 		Content:  strings.TrimSpace(in.Content),
 		TTL:      ttl,
-		Proxied:  in.Proxied && dnszone.IsProxiable(rt),
 		Priority: prio,
 		DataJSON: strings.TrimSpace(derefStr(in.DataJson)),
 		Comment:  strings.TrimSpace(derefStr(in.Comment)),
@@ -1701,7 +1662,6 @@ func (m *Manager) saveRecord(ctx context.Context, id string, in dnsluxo.SaveReco
 		RecordType:   logical.Type,
 		Content:      logical.Content,
 		TTL:          logical.TTL,
-		Proxied:      logical.Proxied,
 		Priority:     logical.Priority,
 		DataJSON:     logical.DataJSON,
 		Comment:      logical.Comment,
@@ -1753,18 +1713,6 @@ func (m *Manager) BatchRecords(ctx context.Context, in dnsluxo.BatchRecordsInput
 		for _, id := range in.RecordIds {
 			if rec, err := m.store.GetRecord(ctx, id); err == nil && rec.ZoneID == in.ZoneId {
 				rec.TTL = uint32(*in.Ttl)
-				if m.store.SaveRecord(ctx, rec) == nil {
-					affected++
-				}
-			}
-		}
-	case "set_proxied":
-		if in.Proxied == nil {
-			return dnsluxo.BatchResult{}, errors.New("proxied boolean is required")
-		}
-		for _, id := range in.RecordIds {
-			if rec, err := m.store.GetRecord(ctx, id); err == nil && rec.ZoneID == in.ZoneId && dnszone.IsProxiable(rec.RecordType) {
-				rec.Proxied = *in.Proxied
 				if m.store.SaveRecord(ctx, rec) == nil {
 					affected++
 				}
@@ -2292,42 +2240,32 @@ func (m *Manager) ListQueryLogs(_ context.Context, zoneName *string, limit *int6
 
 func (m *Manager) buildZoneDetail(ctx context.Context, z state.ZoneEntity) dnsluxo.ZoneDetail {
 	recs, _ := m.store.ListAllZoneRecords(ctx, z.ID)
-	var proxied int64
-	for _, r := range recs {
-		if r.Proxied {
-			proxied++
-		}
-	}
 	var nodeStatuses []dnsluxo.ZoneNodeSync
 	if z.NodeStatusesJSON != "" {
 		_ = json.Unmarshal([]byte(z.NodeStatusesJSON), &nodeStatuses)
 	}
 	return dnsluxo.ZoneDetail{
-		Id:               z.ID,
-		Name:             z.Name,
-		Pattern:          z.Pattern,
-		Paused:           z.Paused,
-		Serial:           int64(z.Serial),
-		PrimaryNs:        z.PrimaryNS,
-		AdminEmail:       z.AdminEmail,
-		SoaRefresh:       int64(z.SOARefresh),
-		SoaRetry:         int64(z.SOARetry),
-		SoaExpire:        int64(z.SOAExpire),
-		SoaMinimum:       int64(z.SOAMinimum),
-		DefaultTtl:       int64(z.DefaultTTL),
-		FlattenMode:      z.FlattenMode,
-		ProxyIpv4Pool:    nonNilSlice(z.ProxyIPv4Pool),
-		ProxyIpv6Pool:    nonNilSlice(z.ProxyIPv6Pool),
-		ProxyCnameTarget: z.ProxyCNAMETarget,
-		CatalogEnabled:   z.CatalogEnabled,
-		CatalogGroup:     z.CatalogGroup,
-		DnssecEnabled:    z.DNSSECEnabled,
-		Nameservers:      nonNilSlice(z.Nameservers),
-		RecordCount:      int64(len(recs)),
-		ProxiedCount:     proxied,
-		SyncStatus:       z.SyncStatus,
-		NodeStatuses:     nonNilZoneNodeSync(nodeStatuses),
-		UpdatedAt:        z.UpdatedAt.Format(time.RFC3339),
+		Id:             z.ID,
+		Name:           z.Name,
+		Pattern:        z.Pattern,
+		Paused:         z.Paused,
+		Serial:         int64(z.Serial),
+		PrimaryNs:      z.PrimaryNS,
+		AdminEmail:     z.AdminEmail,
+		SoaRefresh:     int64(z.SOARefresh),
+		SoaRetry:       int64(z.SOARetry),
+		SoaExpire:      int64(z.SOAExpire),
+		SoaMinimum:     int64(z.SOAMinimum),
+		DefaultTtl:     int64(z.DefaultTTL),
+		FlattenMode:    z.FlattenMode,
+		CatalogEnabled: z.CatalogEnabled,
+		CatalogGroup:   z.CatalogGroup,
+		DnssecEnabled:  z.DNSSECEnabled,
+		Nameservers:    nonNilSlice(z.Nameservers),
+		RecordCount:    int64(len(recs)),
+		SyncStatus:     z.SyncStatus,
+		NodeStatuses:   nonNilZoneNodeSync(nodeStatuses),
+		UpdatedAt:      z.UpdatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -2368,16 +2306,7 @@ func recordEntityToLuxo(z dnszone.ZoneConfig, r state.DNSRecordEntity) dnsluxo.D
 		prio = &p
 	}
 	effective := r.Content
-	if r.Proxied && dnszone.IsProxiable(r.RecordType) && !z.Paused {
-		var pool []string
-		pool = append(pool, z.ProxyIPv4Pool...)
-		pool = append(pool, z.ProxyIPv6Pool...)
-		if len(pool) > 0 {
-			effective = "Proxied → " + strings.Join(pool, ", ")
-		} else if z.ProxyCNAMETarget != "" {
-			effective = "Proxied → " + z.ProxyCNAMETarget
-		}
-	} else if r.RecordType == "CNAME" && len(r.FlattenedIPs) > 0 {
+	if r.RecordType == "CNAME" && len(r.FlattenedIPs) > 0 {
 		effective = "Flattened → " + strings.Join(r.FlattenedIPs, ", ")
 	}
 	return dnsluxo.DnsRecord{
@@ -2388,8 +2317,6 @@ func recordEntityToLuxo(z dnszone.ZoneConfig, r state.DNSRecordEntity) dnsluxo.D
 		RecordType:      r.RecordType,
 		Content:         r.Content,
 		Ttl:             int64(r.TTL),
-		Proxied:         r.Proxied,
-		Proxiable:       dnszone.IsProxiable(r.RecordType),
 		Priority:        prio,
 		DataJson:        r.DataJSON,
 		Comment:         r.Comment,

@@ -3,7 +3,6 @@ package dnszone
 import (
 	"errors"
 	"fmt"
-	"net"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -38,9 +37,6 @@ func ValidateRecord(zone ZoneConfig, rec Record, existing []Record) error {
 	if rec.TTL != 0 && rec.TTL != AutoTTL && (rec.TTL < 1 || rec.TTL > 86400*7) {
 		return fmt.Errorf("TTL must be 1 (Auto) or between 1 and 604800 seconds, got %d", rec.TTL)
 	}
-	if rec.Proxied && !IsProxiable(rt) {
-		return fmt.Errorf("record type %s cannot be proxied (only A, AAAA, and CNAME support Proxied mode)", rt)
-	}
 
 	fqdn := NormalizeFQDN(rec.Name, z.Name)
 	zoneFQDN := dns.Fqdn(z.Name)
@@ -50,22 +46,8 @@ func ValidateRecord(zone ZoneConfig, rec Record, existing []Record) error {
 
 	// Validate concrete RDATA by compiling to miekg/dns RRs.
 	rec.Type = rt
-	if _, err := BuildRR(z.Name, rec, EffectiveTTL(rec.TTL, z.DefaultTTL, rec.Proxied)); err != nil {
+	if _, err := BuildRR(z.Name, rec, EffectiveTTL(rec.TTL, z.DefaultTTL)); err != nil {
 		return err
-	}
-
-	// Validate proxy pool IPs if configured.
-	for _, ip := range z.ProxyIPv4Pool {
-		parsed := net.ParseIP(strings.TrimSpace(ip))
-		if parsed == nil || parsed.To4() == nil {
-			return fmt.Errorf("invalid proxy IPv4 pool address %q", ip)
-		}
-	}
-	for _, ip := range z.ProxyIPv6Pool {
-		parsed := net.ParseIP(strings.TrimSpace(ip))
-		if parsed == nil || parsed.To4() != nil {
-			return fmt.Errorf("invalid proxy IPv6 pool address %q", ip)
-		}
 	}
 
 	isApex := fqdn == zoneFQDN

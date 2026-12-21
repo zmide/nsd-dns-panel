@@ -98,62 +98,34 @@
 	svg {
 		position: absolute;
 		left: 10px;
+		z-index: 1;
 		color: var(--cf-muted);
 		pointer-events: none;
 	}
-	input {
-		width: 100%;
-		height: 34px;
-		padding: 0 12px 0 32px;
-		border-radius: 7px;
-		border: 1px solid var(--cf-border);
-		background: var(--cf-bg);
-		font-size: 13px;
-		&:focus {
-			background: var(--cf-surface);
-			border-color: var(--cf-accent);
-			outline: none;
-		}
-	}
 }
 
-.select {
-	height: 34px;
-	padding: 0 10px;
-	border-radius: 7px;
-	border: 1px solid var(--cf-border);
-	background: var(--cf-surface);
-	font-size: 13px;
-}
-
-.input {
-	height: 34px;
-	padding: 0 10px;
-	border-radius: 7px;
-	border: 1px solid var(--cf-border);
-	background: var(--cf-surface);
-	font-size: 13px;
-	width: 100%;
+.searchInput {
+	padding-left: 32px;
+	background-color: var(--cf-bg);
 	&:focus {
-		border-color: var(--cf-accent);
-		outline: none;
+		background-color: var(--cf-surface);
 	}
 }
 
-.textarea {
-	padding: 8px 10px;
-	border-radius: 7px;
-	border: 1px solid var(--cf-border);
-	background: var(--cf-surface);
-	font-size: 12.5px;
+.codeTextarea {
 	font-family: var(--cf-mono);
-	width: 100%;
-	resize: vertical;
+	font-size: 12.5px;
 	min-height: 92px;
-	&:focus {
-		border-color: var(--cf-accent);
-		outline: none;
-	}
+}
+
+.toggleRow {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	font-size: 13px;
+	color: var(--cf-text);
+	user-select: none;
 }
 
 .tableWrap {
@@ -208,30 +180,6 @@
 	color: var(--cf-accent);
 }
 
-.proxyBtn {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 4px 10px;
-	border-radius: 999px;
-	font-size: 12px;
-	font-weight: 600;
-	border: 1px solid transparent;
-	transition: all 0.14s ease;
-}
-
-.proxiedOn {
-	background: var(--cf-orange-soft);
-	color: var(--cf-orange);
-	border-color: color-mix(in srgb, var(--cf-orange) 35%, transparent);
-}
-
-.proxiedOff {
-	background: var(--cf-bg);
-	color: var(--cf-grey-cloud);
-	border-color: var(--cf-border);
-}
-
 .editorCard {
 	background: color-mix(in srgb, var(--cf-accent) 3%, var(--cf-surface));
 	border-bottom: 2px solid var(--cf-accent);
@@ -256,6 +204,9 @@
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--cf-muted);
+	}
+	> :global(div:has(> [data-slot='native-select'])) {
+		width: 100%;
 	}
 }
 

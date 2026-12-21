@@ -48,9 +48,6 @@ type ZoneRow struct {
 	SOAMinimum       uint32    `gorm:"not null;default:1800"`
 	DefaultTTL       uint32    `gorm:"not null;default:300"`
 	FlattenMode      string    `gorm:"size:32;not null;default:'apex'"`
-	ProxyIPv4JSON    string    `gorm:"type:text"`
-	ProxyIPv6JSON    string    `gorm:"type:text"`
-	ProxyCNAMETarget string    `gorm:"size:255"`
 	CatalogEnabled   bool      `gorm:"not null;default:false"`
 	CatalogGroup     string    `gorm:"size:128"`
 	DNSSECEnabled    bool      `gorm:"not null;default:false"`
@@ -72,7 +69,6 @@ type DNSRecordRow struct {
 	RecordType       string    `gorm:"index;size:32;not null"`
 	Content          string    `gorm:"type:text;not null"`
 	TTL              uint32    `gorm:"not null;default:1"`
-	Proxied          bool      `gorm:"not null;default:false"`
 	Priority         *int
 	DataJSON         string    `gorm:"type:text"`
 	Comment          string    `gorm:"type:text"`

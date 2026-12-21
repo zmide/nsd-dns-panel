@@ -1,6 +1,8 @@
 import { defineComponent, onMounted, ref } from 'vue';
 import { CheckCircle2, Play, Radio, X, XCircle } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { client, errorMessage, notify, SELECT, t, type LookupResult } from '@/lib/api';
 import p from '@/styles/pages.module.scss';
 
@@ -51,23 +53,22 @@ export default defineComponent({
 					</div>
 
 					<div class={p.panelBody}>
-						<div style={{ display: 'flex', gap: '8px' }}>
-							<input
-								class={[p.input, p.mono]}
-								value={fqdn.value}
-								onInput={(e) => (fqdn.value = (e.target as HTMLInputElement).value)}
+						<div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+							<Input
+								class={p.mono}
+								modelValue={fqdn.value}
+								{...{ 'onUpdate:modelValue': (v: string) => (fqdn.value = v) }}
 							/>
-							<select
-								class={p.select}
-								value={recordType.value}
-								onChange={(e) => (recordType.value = (e.target as HTMLSelectElement).value)}
+							<NativeSelect
+								modelValue={recordType.value}
+								onChange={(v: string) => (recordType.value = v)}
 							>
 								{['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS', 'SOA', 'SRV', 'CAA', 'DNSKEY', 'RRSIG'].map((rt) => (
-									<option key={rt} value={rt}>
+									<NativeSelectOption key={rt} value={rt}>
 										{rt}
-									</option>
+									</NativeSelectOption>
 								))}
-							</select>
+							</NativeSelect>
 							<Button size="sm" onClick={runLookup} disabled={loading.value}>
 								<Play size={14} />
 								{t('查询', 'Query')}

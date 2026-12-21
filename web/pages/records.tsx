@@ -2,8 +2,6 @@ import { computed, defineComponent, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import {
 	AlertTriangle,
-	Cloud,
-	CloudOff,
 	Download,
 	Edit3,
 	Plus,
@@ -16,9 +14,11 @@ import {
 } from '@lucide/vue';
 import BindImportDialog from '@/components/bind-import-dialog';
 import LookupDrawer from '@/components/lookup-drawer';
-import ProxyToggle from '@/components/proxy-toggle';
 import RecordEditor, { RECORD_TYPES, type RecordEditorPayload } from '@/components/record-editor';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
 	activeZone,
 	client,
@@ -32,9 +32,9 @@ import {
 } from '@/lib/api';
 import p from '@/styles/pages.module.scss';
 
-function formatTTL(ttl: bigint | number, proxied: boolean): string {
+function formatTTL(ttl: bigint | number): string {
 	const v = Number(ttl);
-	if (proxied || v <= 1) return t('自动 (Auto)', 'Auto');
+	if (v <= 1) return t('自动 (Auto)', 'Auto');
 	if (v < 60) return `${v}s`;
 	if (v < 3600) return `${Math.round(v / 60)} min`;
 	if (v < 86400) return `${Math.round(v / 3600)} hr`;
@@ -57,7 +57,6 @@ export default defineComponent({
 
 		const search = ref('');
 		const recordType = ref('');
-		const proxiedFilter = ref('');
 		const tagFilter = ref('');
 
 		const adding = ref(false);
@@ -75,7 +74,6 @@ export default defineComponent({
 						zoneId: zoneId.value,
 						search: search.value.trim() || null,
 						recordType: recordType.value || null,
-						proxiedFilter: proxiedFilter.value || null,
 						tag: tagFilter.value.trim() || null,
 						page: BigInt(page.value),
 						pageSize: BigInt(pageSize),
@@ -110,7 +108,7 @@ export default defineComponent({
 		});
 
 		let filterTimer: ReturnType<typeof setTimeout>;
-		watch([search, recordType, proxiedFilter, tagFilter], () => {
+		watch([search, recordType, tagFilter], () => {
 			page.value = 1;
 			clearTimeout(filterTimer);
 			filterTimer = setTimeout(() => void fetchRecords(), 160);
@@ -126,7 +124,6 @@ export default defineComponent({
 						recordType: payload.recordType,
 						content: payload.content,
 						ttl: BigInt(payload.ttl),
-						proxied: payload.proxied,
 						priority: payload.priority != null ? BigInt(payload.priority) : null,
 						dataJson: payload.dataJson || null,
 						comment: payload.comment || null,
@@ -156,7 +153,6 @@ export default defineComponent({
 						recordType: payload.recordType,
 						content: payload.content,
 						ttl: BigInt(payload.ttl),
-						proxied: payload.proxied,
 						priority: payload.priority != null ? BigInt(payload.priority) : null,
 						dataJson: payload.dataJson || null,
 						comment: payload.comment || null,
@@ -167,39 +163,6 @@ export default defineComponent({
 				});
 				editingId.value = '';
 				notify(t(`已更新 ${payload.name} (${payload.recordType})`, `Updated ${payload.name} (${payload.recordType})`));
-				await refreshAll();
-			} catch (err) {
-				notify(errorMessage(err), true);
-			} finally {
-				saving.value = false;
-			}
-		}
-
-		async function quickToggleProxy(rec: DnsRecord, nextProxied: boolean) {
-			saving.value = true;
-			try {
-				await client.updateRecord({
-					id: rec.id,
-					input: {
-						zoneId: zoneId.value,
-						name: rec.name,
-						recordType: rec.recordType,
-						content: rec.content,
-						ttl: rec.ttl,
-						proxied: nextProxied,
-						priority: rec.priority ?? null,
-						dataJson: rec.dataJson || null,
-						comment: rec.comment || null,
-						tags: rec.tags.length > 0 ? rec.tags : null,
-						disabled: rec.disabled,
-					},
-					$select: SELECT.record,
-				});
-				notify(
-					nextProxied
-						? t(`${rec.fqdn} 已开启代理`, `${rec.fqdn} switched to Proxied`)
-						: t(`${rec.fqdn} 已切换为仅 DNS 解析`, `${rec.fqdn} switched to DNS only`),
-				);
 				await refreshAll();
 			} catch (err) {
 				notify(errorMessage(err), true);
@@ -225,7 +188,7 @@ export default defineComponent({
 			}
 		}
 
-		async function runBatch(action: 'delete' | 'set_proxied' | 'set_ttl', opts?: { proxied?: boolean; ttl?: number }) {
+		async function runBatch(action: 'delete' | 'set_ttl', opts?: { ttl?: number }) {
 			if (selectedIds.value.length === 0) return;
 			if (
 				action === 'delete' &&
@@ -243,7 +206,6 @@ export default defineComponent({
 						action,
 						recordIds: [...selectedIds.value],
 						ttl: opts?.ttl != null ? BigInt(opts.ttl) : null,
-						proxied: opts?.proxied ?? null,
 					},
 					$select: SELECT.batchResult,
 				});
@@ -303,9 +265,10 @@ export default defineComponent({
 			}
 		}
 
-		const allSelected = computed(
-			() => records.value.length > 0 && selectedIds.value.length === records.value.length,
-		);
+		const headerSelectState = computed<boolean | 'indeterminate'>(() => {
+			if (records.value.length === 0 || selectedIds.value.length === 0) return false;
+			return selectedIds.value.length === records.value.length ? true : 'indeterminate';
+		});
 
 		return () => {
 			const zone = activeZone.value;
@@ -376,45 +339,34 @@ export default defineComponent({
 						<div class={p.toolbar}>
 							<div class={p.searchWrap}>
 								<Search size={15} />
-								<input
+								<Input
+									class={p.searchInput}
 									placeholder={t('搜索记录名、IP、目标内容、备注…', 'Search DNS records by name, content, comment…')}
-									value={search.value}
-									onInput={(e) => (search.value = (e.target as HTMLInputElement).value)}
+									modelValue={search.value}
+									{...{ 'onUpdate:modelValue': (v: string) => (search.value = v) }}
 								/>
 							</div>
 
-							<select
-								class={p.select}
+							<NativeSelect
 								aria-label={t('按类型筛选', 'Filter by type')}
-								value={recordType.value}
-								onChange={(e) => (recordType.value = (e.target as HTMLSelectElement).value)}
+								modelValue={recordType.value}
+								onChange={(v: string) => (recordType.value = v)}
 							>
-								<option value="">{t('全部类型', 'All Types')}</option>
+								<NativeSelectOption value="">{t('全部类型', 'All Types')}</NativeSelectOption>
 								{RECORD_TYPES.map((rt) => (
-									<option key={rt} value={rt}>
+									<NativeSelectOption key={rt} value={rt}>
 										{rt}
-									</option>
+									</NativeSelectOption>
 								))}
-							</select>
+							</NativeSelect>
 
-							<select
-								class={p.select}
-								aria-label={t('按代理状态筛选', 'Filter by proxy status')}
-								value={proxiedFilter.value}
-								onChange={(e) => (proxiedFilter.value = (e.target as HTMLSelectElement).value)}
-							>
-								<option value="">{t('全部代理状态', 'All Proxy Status')}</option>
-								<option value="proxied">{t('仅已代理 (小黄云)', 'Proxied only')}</option>
-								<option value="dns_only">{t('仅 DNS (灰云)', 'DNS only')}</option>
-							</select>
-
-							<input
-								class={p.input}
-								style={{ width: '140px' }}
-								placeholder={t('按标签筛选…', 'Filter tag…')}
-								value={tagFilter.value}
-								onInput={(e) => (tagFilter.value = (e.target as HTMLInputElement).value)}
-							/>
+							<div style={{ width: '150px' }}>
+								<Input
+									placeholder={t('按标签筛选…', 'Filter tag…')}
+									modelValue={tagFilter.value}
+									{...{ 'onUpdate:modelValue': (v: string) => (tagFilter.value = v) }}
+								/>
+							</div>
 						</div>
 
 						{selectedIds.value.length > 0 && (
@@ -423,24 +375,6 @@ export default defineComponent({
 									{t(`已选择 ${selectedIds.value.length} 条记录`, `${selectedIds.value.length} selected`)}
 								</strong>
 								<div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-									<Button
-										variant="outline"
-										size="xs"
-										disabled={saving.value}
-										onClick={() => void runBatch('set_proxied', { proxied: true })}
-									>
-										<Cloud size={13} />
-										{t('设为已代理', 'Set Proxied')}
-									</Button>
-									<Button
-										variant="outline"
-										size="xs"
-										disabled={saving.value}
-										onClick={() => void runBatch('set_proxied', { proxied: false })}
-									>
-										<CloudOff size={13} />
-										{t('设为仅 DNS', 'Set DNS Only')}
-									</Button>
 									<Button
 										variant="outline"
 										size="xs"
@@ -476,17 +410,15 @@ export default defineComponent({
 								<thead>
 									<tr>
 										<th style={{ width: '36px' }}>
-											<input
-												type="checkbox"
+											<Checkbox
 												aria-label={t('全选', 'Select all')}
-												checked={allSelected.value}
-												onChange={(e) => toggleSelectAll((e.target as HTMLInputElement).checked)}
+												modelValue={headerSelectState.value}
+												onChange={(checked: boolean) => toggleSelectAll(checked)}
 											/>
 										</th>
 										<th style={{ width: '86px' }}>{t('类型', 'Type')}</th>
 										<th>{t('名称', 'Name')}</th>
 										<th>{t('内容', 'Content')}</th>
-										<th style={{ width: '132px' }}>{t('代理状态', 'Proxy status')}</th>
 										<th style={{ width: '105px' }}>TTL</th>
 										<th style={{ width: '126px', textAlign: 'right' }}>{t('操作', 'Actions')}</th>
 									</tr>
@@ -494,7 +426,7 @@ export default defineComponent({
 								<tbody>
 									{records.value.length === 0 ? (
 										<tr>
-											<td colspan={7}>
+											<td colspan={6}>
 												<div class={p.emptyState}>
 													<h3>{loading.value ? t('加载中…', 'Loading…') : t('暂无匹配记录', 'No DNS records found')}</h3>
 													{!loading.value && (
@@ -513,12 +445,9 @@ export default defineComponent({
 												<>
 													<tr key={rec.id}>
 														<td>
-															<input
-																type="checkbox"
-																checked={selectedIds.value.includes(rec.id)}
-																onChange={(e) =>
-																	toggleSelectOne(rec.id, (e.target as HTMLInputElement).checked)
-																}
+															<Checkbox
+																modelValue={selectedIds.value.includes(rec.id)}
+																onChange={(checked: boolean) => toggleSelectOne(rec.id, checked)}
 															/>
 														</td>
 														<td>
@@ -550,21 +479,13 @@ export default defineComponent({
 																	: rec.content}
 															</div>
 															{rec.effectiveTarget && rec.effectiveTarget !== rec.content && (
-																<div style={{ fontSize: '11.5px', color: rec.proxied ? 'var(--cf-orange)' : 'var(--cf-accent)', marginTop: '2px' }}>
-																	{rec.proxied ? t('代理返回', 'Proxied ->') : t('扁平化返回', 'Flattened ->')}{' '}
+																<div style={{ fontSize: '11.5px', color: 'var(--cf-accent)', marginTop: '2px' }}>
+																	{t('扁平化返回', 'Flattened ->')}{' '}
 																	<span class={p.mono}>{rec.effectiveTarget}</span>
 																</div>
 															)}
 														</td>
-														<td>
-															<ProxyToggle
-																proxied={rec.proxied}
-																proxiable={rec.proxiable}
-																disabled={saving.value}
-																onToggle={(next: boolean) => void quickToggleProxy(rec, next)}
-															/>
-														</td>
-														<td style={{ whiteSpace: 'nowrap' }}>{formatTTL(rec.ttl, rec.proxied)}</td>
+														<td style={{ whiteSpace: 'nowrap' }}>{formatTTL(rec.ttl)}</td>
 														<td>
 															<div class={p.inlineActions}>
 																<button
@@ -573,7 +494,10 @@ export default defineComponent({
 																	onClick={() => {
 																		lookupTarget.value = {
 																			fqdn: rec.fqdn,
-																			recordType: rec.proxied && rec.recordType === 'CNAME' ? 'A' : rec.recordType,
+																			recordType:
+																				rec.recordType === 'CNAME' && rec.flattenedIps.length > 0
+																					? 'A'
+																					: rec.recordType,
 																		};
 																	}}
 																>
@@ -602,7 +526,7 @@ export default defineComponent({
 													</tr>
 													{isEditing && (
 														<tr key={`${rec.id}-editor`}>
-															<td colspan={7} style={{ padding: 0 }}>
+															<td colspan={6} style={{ padding: 0 }}>
 																<RecordEditor
 																	zone={zone}
 																	record={rec}

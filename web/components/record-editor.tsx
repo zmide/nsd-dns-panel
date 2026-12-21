@@ -1,7 +1,9 @@
-import { computed, defineComponent, reactive, watch } from 'vue';
+import { computed, defineComponent, reactive } from 'vue';
 import { Info, Save, Trash2, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import ProxyToggle from '@/components/proxy-toggle';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import type { DnsRecord, ZoneDetail } from '@/lib/api';
 import { t } from '@/lib/api';
 import p from '@/styles/pages.module.scss';
@@ -46,7 +48,6 @@ export interface RecordEditorPayload {
 	recordType: string;
 	content: string;
 	ttl: number;
-	proxied: boolean;
 	priority: number | null;
 	dataJson: string;
 	comment: string;
@@ -67,7 +68,6 @@ export default defineComponent({
 			name: props.record?.name || '',
 			content: props.record?.content || '',
 			ttl: props.record ? Number(props.record.ttl) : 1,
-			proxied: props.record ? props.record.proxied : false,
 			priority: props.record?.priority != null ? Number(props.record.priority) : 10,
 			// Structured SRV / CAA / HTTPS / TLSA helpers
 			srvWeight: 10,
@@ -106,17 +106,6 @@ export default defineComponent({
 		}
 		hydrateStructured();
 
-		const proxiable = computed(() => ['A', 'AAAA', 'CNAME'].includes(form.recordType));
-
-		watch(
-			() => form.recordType,
-			(rt) => {
-				if (!['A', 'AAAA', 'CNAME'].includes(rt)) {
-					form.proxied = false;
-				}
-			},
-		);
-
 		const fqdnPreview = computed(() => {
 			const n = form.name.trim();
 			if (!n || n === '@') return props.zone.name;
@@ -135,16 +124,6 @@ export default defineComponent({
 							? `${form.svcbPriority} ${form.svcbTarget} ${form.svcbValue}`
 							: form.content.trim() || '...';
 
-			if (form.proxied && proxiable.value) {
-				const edge =
-					props.zone.proxyIpv4Pool.length > 0
-						? props.zone.proxyIpv4Pool.join(', ')
-						: props.zone.proxyCnameTarget || t('代理地址池', 'Proxy Pool');
-				return t(
-					`${host} 指向 ${target}，流量将通过代理转发（对外返回 ${edge}）。`,
-					`${host} points to ${target} and has its traffic proxied (${edge}).`,
-				);
-			}
 			if (form.recordType === 'CNAME' && (form.name.trim() === '' || form.name.trim() === '@')) {
 				return props.zone.flattenMode !== 'disabled'
 					? t(
@@ -157,8 +136,8 @@ export default defineComponent({
 						);
 			}
 			return t(
-				`${host}（${form.recordType}）直接解析到 ${target}（仅 DNS）。`,
-				`${host} (${form.recordType}) points directly to ${target} (DNS only).`,
+				`${host}（${form.recordType}）将权威解析到 ${target}。`,
+				`${host} (${form.recordType}) resolves to ${target}.`,
 			);
 		});
 
@@ -205,7 +184,6 @@ export default defineComponent({
 				recordType: form.recordType,
 				content,
 				ttl: Number(form.ttl) || 1,
-				proxied: proxiable.value ? form.proxied : false,
 				priority,
 				dataJson,
 				comment: form.comment.trim(),
@@ -219,30 +197,27 @@ export default defineComponent({
 				<div class={p.formGrid}>
 					<div class={p.field} style={{ maxWidth: '130px' }}>
 						<label>{t('类型 (Type)', 'Type')}</label>
-						<select
-							class={p.select}
-							value={form.recordType}
-							onChange={(e) => {
-								form.recordType = (e.target as HTMLSelectElement).value;
+						<NativeSelect
+							modelValue={form.recordType}
+							onChange={(v: string) => {
+								form.recordType = v;
 							}}
 						>
 							{RECORD_TYPES.map((rt) => (
-								<option key={rt} value={rt}>
+								<NativeSelectOption key={rt} value={rt}>
 									{rt}
-								</option>
+								</NativeSelectOption>
 							))}
-						</select>
+						</NativeSelect>
 					</div>
 
 					<div class={p.field}>
 						<label>{t('名称 (使用 @ 代表根域名)', 'Name (use @ for root)')}</label>
-						<input
-							class={[p.input, p.mono]}
+						<Input
+							class={p.mono}
 							placeholder="www / @ / api"
-							value={form.name}
-							onInput={(e) => {
-								form.name = (e.target as HTMLInputElement).value;
-							}}
+							modelValue={form.name}
+							{...{ 'onUpdate:modelValue': (v: string) => (form.name = v) }}
 						/>
 					</div>
 
@@ -251,36 +226,33 @@ export default defineComponent({
 							<div class={p.field}>
 								<label>{t('优先级 / 权重 / 端口', 'Priority / Weight / Port')}</label>
 								<div style={{ display: 'flex', gap: '6px' }}>
-									<input
+									<Input
 										type="number"
-										class={p.input}
-										value={form.priority}
-										onInput={(e) => (form.priority = Number((e.target as HTMLInputElement).value))}
+										modelValue={String(form.priority)}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.priority = Number(v)) }}
 										placeholder="10"
 									/>
-									<input
+									<Input
 										type="number"
-										class={p.input}
-										value={form.srvWeight}
-										onInput={(e) => (form.srvWeight = Number((e.target as HTMLInputElement).value))}
+										modelValue={String(form.srvWeight)}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.srvWeight = Number(v)) }}
 										placeholder="10"
 									/>
-									<input
+									<Input
 										type="number"
-										class={p.input}
-										value={form.srvPort}
-										onInput={(e) => (form.srvPort = Number((e.target as HTMLInputElement).value))}
+										modelValue={String(form.srvPort)}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.srvPort = Number(v)) }}
 										placeholder="443"
 									/>
 								</div>
 							</div>
 							<div class={p.field}>
 								<label>{t('目标主机 (Target)', 'Target')}</label>
-								<input
-									class={[p.input, p.mono]}
+								<Input
+									class={p.mono}
 									placeholder="sip.example.com"
-									value={form.srvTarget}
-									onInput={(e) => (form.srvTarget = (e.target as HTMLInputElement).value)}
+									modelValue={form.srvTarget}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.srvTarget = v) }}
 								/>
 							</div>
 						</>
@@ -288,23 +260,22 @@ export default defineComponent({
 						<>
 							<div class={p.field} style={{ maxWidth: '150px' }}>
 								<label>{t('标签 (Tag)', 'Tag')}</label>
-								<select
-									class={p.select}
-									value={form.caaTag}
-									onChange={(e) => (form.caaTag = (e.target as HTMLSelectElement).value)}
+								<NativeSelect
+									modelValue={form.caaTag}
+									onChange={(v: string) => (form.caaTag = v)}
 								>
-									<option value="issue">issue</option>
-									<option value="issuewild">issuewild</option>
-									<option value="iodef">iodef</option>
-								</select>
+									<NativeSelectOption value="issue">issue</NativeSelectOption>
+									<NativeSelectOption value="issuewild">issuewild</NativeSelectOption>
+									<NativeSelectOption value="iodef">iodef</NativeSelectOption>
+								</NativeSelect>
 							</div>
 							<div class={p.field}>
 								<label>{t('CA 域名 / 值', 'CA Domain / Value')}</label>
-								<input
-									class={[p.input, p.mono]}
+								<Input
+									class={p.mono}
 									placeholder="letsencrypt.org"
-									value={form.caaValue}
-									onInput={(e) => (form.caaValue = (e.target as HTMLInputElement).value)}
+									modelValue={form.caaValue}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.caaValue = v) }}
 								/>
 							</div>
 						</>
@@ -312,29 +283,28 @@ export default defineComponent({
 						<>
 							<div class={p.field} style={{ maxWidth: '100px' }}>
 								<label>{t('优先级', 'Priority')}</label>
-								<input
+								<Input
 									type="number"
-									class={p.input}
-									value={form.svcbPriority}
-									onInput={(e) => (form.svcbPriority = Number((e.target as HTMLInputElement).value))}
+									modelValue={String(form.svcbPriority)}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.svcbPriority = Number(v)) }}
 								/>
 							</div>
 							<div class={p.field}>
 								<label>{t('目标 (Target)', 'Target')}</label>
-								<input
-									class={[p.input, p.mono]}
+								<Input
+									class={p.mono}
 									placeholder="."
-									value={form.svcbTarget}
-									onInput={(e) => (form.svcbTarget = (e.target as HTMLInputElement).value)}
+									modelValue={form.svcbTarget}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.svcbTarget = v) }}
 								/>
 							</div>
 							<div class={p.field}>
 								<label>SvcParams</label>
-								<input
-									class={[p.input, p.mono]}
+								<Input
+									class={p.mono}
 									placeholder='alpn="h2,h3" ipv4hint="198.51.100.1"'
-									value={form.svcbValue}
-									onInput={(e) => (form.svcbValue = (e.target as HTMLInputElement).value)}
+									modelValue={form.svcbValue}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.svcbValue = v) }}
 								/>
 							</div>
 						</>
@@ -343,11 +313,10 @@ export default defineComponent({
 							{form.recordType === 'MX' && (
 								<div class={p.field} style={{ maxWidth: '110px' }}>
 									<label>{t('优先级 (Priority)', 'Priority')}</label>
-									<input
+									<Input
 										type="number"
-										class={p.input}
-										value={form.priority}
-										onInput={(e) => (form.priority = Number((e.target as HTMLInputElement).value))}
+										modelValue={String(form.priority)}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.priority = Number(v)) }}
 									/>
 								</div>
 							)}
@@ -364,16 +333,16 @@ export default defineComponent({
 													: t('记录内容 (Content)', 'Content')}
 								</label>
 								{form.recordType === 'TXT' ? (
-									<textarea
-										class={p.textarea}
+									<Textarea
+										class={p.codeTextarea}
 										style={{ minHeight: '56px' }}
 										placeholder="v=spf1 include:_spf.example.com ~all"
-										value={form.content}
-										onInput={(e) => (form.content = (e.target as HTMLTextAreaElement).value)}
+										modelValue={form.content}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.content = v) }}
 									/>
 								) : (
-									<input
-										class={[p.input, p.mono]}
+									<Input
+										class={p.mono}
 										placeholder={
 											form.recordType === 'A'
 												? '203.0.113.10'
@@ -381,41 +350,28 @@ export default defineComponent({
 													? '2001:db8::10'
 													: 'target.example.com'
 										}
-										value={form.content}
-										onInput={(e) => (form.content = (e.target as HTMLInputElement).value)}
+										modelValue={form.content}
+										{...{ 'onUpdate:modelValue': (v: string) => (form.content = v) }}
 									/>
 								)}
 							</div>
 						</>
 					)}
 
-					<div class={p.field} style={{ maxWidth: '150px' }}>
-						<label>{t('代理状态', 'Proxy status')}</label>
-						<ProxyToggle
-							proxied={form.proxied}
-							proxiable={proxiable.value}
-							onToggle={(v: boolean) => {
-								form.proxied = v;
-							}}
-						/>
-					</div>
-
-					<div class={p.field} style={{ maxWidth: '135px' }}>
+					<div class={p.field} style={{ maxWidth: '140px' }}>
 						<label>TTL</label>
-						<select
-							class={p.select}
-							value={form.ttl}
-							disabled={form.proxied && proxiable.value}
-							onChange={(e) => {
-								form.ttl = Number((e.target as HTMLSelectElement).value);
+						<NativeSelect
+							modelValue={String(form.ttl)}
+							onChange={(v: string) => {
+								form.ttl = Number(v);
 							}}
 						>
 							{TTL_PRESETS.map((opt) => (
-								<option key={opt.value} value={opt.value}>
+								<NativeSelectOption key={opt.value} value={String(opt.value)}>
 									{opt.label()}
-								</option>
+								</NativeSelectOption>
 							))}
-						</select>
+						</NativeSelect>
 					</div>
 				</div>
 
@@ -440,20 +396,18 @@ export default defineComponent({
 						<div class={p.formGrid} style={{ marginTop: '10px' }}>
 							<div class={p.field}>
 								<label>{t('备注 (Comment)', 'Comment')}</label>
-								<input
-									class={p.input}
+								<Input
 									placeholder={t('例如：生产环境 API 入口', 'e.g. Production API origin')}
-									value={form.comment}
-									onInput={(e) => (form.comment = (e.target as HTMLInputElement).value)}
+									modelValue={form.comment}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.comment = v) }}
 								/>
 							</div>
 							<div class={p.field}>
 								<label>{t('标签 (逗号分隔)', 'Tags (comma-separated)')}</label>
-								<input
-									class={p.input}
+								<Input
 									placeholder="prod, edge, owner:ops"
-									value={form.tagsText}
-									onInput={(e) => (form.tagsText = (e.target as HTMLInputElement).value)}
+									modelValue={form.tagsText}
+									{...{ 'onUpdate:modelValue': (v: string) => (form.tagsText = v) }}
 								/>
 							</div>
 						</div>

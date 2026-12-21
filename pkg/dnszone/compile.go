@@ -350,22 +350,13 @@ func CompileZone(zone ZoneConfig, records []Record, dnssec *DNSSECConfig) ([]dns
 		rt := strings.ToUpper(strings.TrimSpace(rec.Type))
 		fqdn := NormalizeFQDN(rec.Name, z.Name)
 		isApex := fqdn == zoneFQDN
-		ttl := EffectiveTTL(rec.TTL, z.DefaultTTL, rec.Proxied)
+		ttl := EffectiveTTL(rec.TTL, z.DefaultTTL)
 
 		if rt == "NS" && isApex {
 			hasApexNS = true
 		}
 
-		// 1. Proxied ("Orange Cloud") compilation: emit configured Edge Proxy Pool IPs/CNAME.
-		if rec.Proxied && IsProxiable(rt) && !z.Paused {
-			proxyRRs := compileProxiedRRs(z, fqdn, isApex, ttl)
-			if len(proxyRRs) > 0 {
-				rrs = append(rrs, proxyRRs...)
-				continue
-			}
-		}
-
-		// 2. CNAME Flattening (apex or all): emit resolved A/AAAA RRs.
+		// CNAME Flattening (apex or all): emit resolved A/AAAA RRs.
 		if rt == "CNAME" && ((isApex && z.FlattenMode != "disabled") || z.FlattenMode == "all") {
 			flatRRs := compileFlattenedIPs(fqdn, ttl, rec.FlattenedIPs)
 			if len(flatRRs) > 0 {
@@ -414,33 +405,6 @@ func CompileZone(zone ZoneConfig, records []Record, dnssec *DNSSECConfig) ([]dns
 		rrs = dedupeAndSortRRs(signed)
 	}
 	return rrs, nil
-}
-
-func compileProxiedRRs(z ZoneConfig, fqdn string, isApex bool, ttl uint32) []dns.RR {
-	var out []dns.RR
-	for _, raw := range z.ProxyIPv4Pool {
-		if ip := net.ParseIP(strings.TrimSpace(raw)); ip != nil && ip.To4() != nil {
-			out = append(out, &dns.A{
-				Hdr: dns.RR_Header{Name: fqdn, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: ttl},
-				A:   ip.To4(),
-			})
-		}
-	}
-	for _, raw := range z.ProxyIPv6Pool {
-		if ip := net.ParseIP(strings.TrimSpace(raw)); ip != nil && ip.To4() == nil {
-			out = append(out, &dns.AAAA{
-				Hdr:  dns.RR_Header{Name: fqdn, Rrtype: dns.TypeAAAA, Class: dns.ClassINET, Ttl: ttl},
-				AAAA: ip.To16(),
-			})
-		}
-	}
-	if len(out) == 0 && !isApex && strings.TrimSpace(z.ProxyCNAMETarget) != "" {
-		out = append(out, &dns.CNAME{
-			Hdr:    dns.RR_Header{Name: fqdn, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: ttl},
-			Target: dns.Fqdn(strings.TrimSpace(z.ProxyCNAMETarget)),
-		})
-	}
-	return out
 }
 
 func compileFlattenedIPs(fqdn string, ttl uint32, ips []string) []dns.RR {

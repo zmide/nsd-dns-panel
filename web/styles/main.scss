@@ -5,7 +5,6 @@
 	--cf-orange: #f6821f;
 	--cf-orange-hover: #e5710e;
 	--cf-orange-soft: #fff4eb;
-	--cf-grey-cloud: #6b7280;
 	--cf-accent: #0051c3;
 	--cf-accent-soft: #eaf2ff;
 	--cf-text: #111827;
@@ -39,15 +38,16 @@
 	--tile-button-sm-radius: 6px;
 	--tile-button-sm-font-size: 12px;
 	--tile-input-height: 34px;
+	--tile-input-sm-height: 29px;
 	--tile-input-radius: 7px;
 	--tile-input-font-size: 13px;
+	--tile-native-select-padding: 0 2.25rem 0 0.75rem;
 }
 
 :root[data-theme='dark'] {
 	--cf-orange: #ff9436;
 	--cf-orange-hover: #ffa654;
 	--cf-orange-soft: rgb(246 130 31 / 16%);
-	--cf-grey-cloud: #9ca3af;
 	--cf-accent: #5fa2ff;
 	--cf-accent-soft: rgb(95 162 255 / 16%);
 	--cf-text: #f1f3f8;
@@ -124,6 +124,11 @@ select,
 textarea {
 	color: inherit;
 	font: inherit;
+}
+
+select option {
+	background-color: var(--cf-surface);
+	color: var(--cf-text);
 }
 
 button {

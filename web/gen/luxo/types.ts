@@ -910,7 +910,6 @@ export interface BatchRecordsInput {
   action: string
   recordIds: string[]
   ttl: bigint | null
-  proxied: boolean | null
 }
 
 export interface BatchResult<Selection extends boolean = false> {
@@ -1939,8 +1938,6 @@ export interface CreateZoneInput {
   primaryNs: string | null
   adminEmail: string | null
   nameservers: string[] | null
-  proxyIpv4Pool: string[] | null
-  proxyIpv6Pool: string[] | null
   flattenMode: string | null
   bindContent: string | null
 }
@@ -1953,8 +1950,6 @@ export interface DnsRecord<Selection extends boolean = false> {
   recordType: true extends Selection ? Selected<string> : string
   content: true extends Selection ? Selected<string> : string
   ttl: true extends Selection ? Selected<bigint> : bigint
-  proxied: true extends Selection ? Selected<boolean> : boolean
-  proxiable: true extends Selection ? Selected<boolean> : boolean
   priority: true extends Selection ? Selected<bigint | null> : bigint | null
   dataJson: true extends Selection ? Selected<string> : string
   comment: true extends Selection ? Selected<string> : string
@@ -2022,16 +2017,6 @@ function decodeJSONDnsRecord$value(data: { [key: string]: unknown }, requireFiel
     if (data['ttl'] == null) throw new TypeError('DnsRecord.ttl cannot be null')
     obj['ttl'] = int64FromJSON(data['ttl'])
   }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxied')) {
-    hasField = true
-    if (data['proxied'] == null) throw new TypeError('DnsRecord.proxied cannot be null')
-    obj['proxied'] = booleanFromJSON(data['proxied'])
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxiable')) {
-    hasField = true
-    if (data['proxiable'] == null) throw new TypeError('DnsRecord.proxiable cannot be null')
-    obj['proxiable'] = booleanFromJSON(data['proxiable'])
-  }
   if (Object.prototype.hasOwnProperty.call(data, 'priority')) {
     hasField = true
     obj['priority'] = data['priority'] == null ? null : int64FromJSON(data['priority'])
@@ -2092,8 +2077,6 @@ function decodeDnsRecord$value(dec: Decoder, depth: number): DnsRecord<true> {
       case 5: obj['recordType'] = dec.readString(); break
       case 6: obj['content'] = dec.readString(); break
       case 7: obj['ttl'] = dec.readInt(); break
-      case 8: obj['proxied'] = dec.readBool(); break
-      case 9: obj['proxiable'] = dec.readBool(); break
       case 10: obj['priority'] = dec.readIntPtr(); break
       case 11: obj['dataJson'] = dec.readString(); break
       case 12: obj['comment'] = dec.readString(); break
@@ -2123,8 +2106,6 @@ function decodeColumnarDnsRecord$value(data: Uint8Array, depth: number): DnsReco
   let _recordType: string[] | undefined
   let _content: string[] | undefined
   let _ttl: bigint[] | undefined
-  let _proxied: boolean[] | undefined
-  let _proxiable: boolean[] | undefined
   let _priority: (bigint | null)[] | undefined
   let _dataJson: string[] | undefined
   let _comment: string[] | undefined
@@ -2142,8 +2123,6 @@ function decodeColumnarDnsRecord$value(data: Uint8Array, depth: number): DnsReco
       case 5: _recordType = r.readColumnString(); break
       case 6: _content = r.readColumnString(); break
       case 7: _ttl = r.readColumnInt(); break
-      case 8: _proxied = r.readColumnBool(); break
-      case 9: _proxiable = r.readColumnBool(); break
       case 10: _priority = r.readColumnIntPtr(); break
       case 11: _dataJson = r.readColumnString(); break
       case 12: _comment = r.readColumnString(); break
@@ -2169,7 +2148,7 @@ function decodeColumnarDnsRecord$value(data: Uint8Array, depth: number): DnsReco
   }
   if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing DnsRecord columnar response data')
   const items: DnsRecord<true>[] = new Array(r.count)
-  if (_id !== undefined && _zoneId !== undefined && _name !== undefined && _fqdn !== undefined && _recordType !== undefined && _content !== undefined && _ttl !== undefined && _proxied !== undefined && _proxiable !== undefined && _priority !== undefined && _dataJson !== undefined && _comment !== undefined && _tags !== undefined && _disabled !== undefined && _flattenedIps !== undefined && _effectiveTarget !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _zoneId !== undefined && _name !== undefined && _fqdn !== undefined && _recordType !== undefined && _content !== undefined && _ttl !== undefined && _priority !== undefined && _dataJson !== undefined && _comment !== undefined && _tags !== undefined && _disabled !== undefined && _flattenedIps !== undefined && _effectiveTarget !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -2179,8 +2158,6 @@ function decodeColumnarDnsRecord$value(data: Uint8Array, depth: number): DnsReco
         recordType: _recordType[i],
         content: _content[i],
         ttl: _ttl[i],
-        proxied: _proxied[i],
-        proxiable: _proxiable[i],
         priority: _priority[i],
         dataJson: _dataJson[i],
         comment: _comment[i],
@@ -2201,8 +2178,6 @@ function decodeColumnarDnsRecord$value(data: Uint8Array, depth: number): DnsReco
       if (_recordType !== undefined) obj['recordType'] = _recordType[i]
       if (_content !== undefined) obj['content'] = _content[i]
       if (_ttl !== undefined) obj['ttl'] = _ttl[i]
-      if (_proxied !== undefined) obj['proxied'] = _proxied[i]
-      if (_proxiable !== undefined) obj['proxiable'] = _proxiable[i]
       if (_priority !== undefined) obj['priority'] = _priority[i]
       if (_dataJson !== undefined) obj['dataJson'] = _dataJson[i]
       if (_comment !== undefined) obj['comment'] = _comment[i]
@@ -2226,8 +2201,6 @@ export function decodePaginatedDnsRecord(data: Uint8Array): Page<DnsRecord<true>
   let _recordType: string[] | undefined
   let _content: string[] | undefined
   let _ttl: bigint[] | undefined
-  let _proxied: boolean[] | undefined
-  let _proxiable: boolean[] | undefined
   let _priority: (bigint | null)[] | undefined
   let _dataJson: string[] | undefined
   let _comment: string[] | undefined
@@ -2245,8 +2218,6 @@ export function decodePaginatedDnsRecord(data: Uint8Array): Page<DnsRecord<true>
       case 5: _recordType = r.readColumnString(); break
       case 6: _content = r.readColumnString(); break
       case 7: _ttl = r.readColumnInt(); break
-      case 8: _proxied = r.readColumnBool(); break
-      case 9: _proxiable = r.readColumnBool(); break
       case 10: _priority = r.readColumnIntPtr(); break
       case 11: _dataJson = r.readColumnString(); break
       case 12: _comment = r.readColumnString(); break
@@ -2272,7 +2243,7 @@ export function decodePaginatedDnsRecord(data: Uint8Array): Page<DnsRecord<true>
   }
   if (r.error) throw new Error(r.error)
   const items: DnsRecord<true>[] = new Array(r.count)
-  if (_id !== undefined && _zoneId !== undefined && _name !== undefined && _fqdn !== undefined && _recordType !== undefined && _content !== undefined && _ttl !== undefined && _proxied !== undefined && _proxiable !== undefined && _priority !== undefined && _dataJson !== undefined && _comment !== undefined && _tags !== undefined && _disabled !== undefined && _flattenedIps !== undefined && _effectiveTarget !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _zoneId !== undefined && _name !== undefined && _fqdn !== undefined && _recordType !== undefined && _content !== undefined && _ttl !== undefined && _priority !== undefined && _dataJson !== undefined && _comment !== undefined && _tags !== undefined && _disabled !== undefined && _flattenedIps !== undefined && _effectiveTarget !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -2282,8 +2253,6 @@ export function decodePaginatedDnsRecord(data: Uint8Array): Page<DnsRecord<true>
         recordType: _recordType[i],
         content: _content[i],
         ttl: _ttl[i],
-        proxied: _proxied[i],
-        proxiable: _proxiable[i],
         priority: _priority[i],
         dataJson: _dataJson[i],
         comment: _comment[i],
@@ -2304,8 +2273,6 @@ export function decodePaginatedDnsRecord(data: Uint8Array): Page<DnsRecord<true>
       if (_recordType !== undefined) obj['recordType'] = _recordType[i]
       if (_content !== undefined) obj['content'] = _content[i]
       if (_ttl !== undefined) obj['ttl'] = _ttl[i]
-      if (_proxied !== undefined) obj['proxied'] = _proxied[i]
-      if (_proxiable !== undefined) obj['proxiable'] = _proxiable[i]
       if (_priority !== undefined) obj['priority'] = _priority[i]
       if (_dataJson !== undefined) obj['dataJson'] = _dataJson[i]
       if (_comment !== undefined) obj['comment'] = _comment[i]
@@ -2639,7 +2606,6 @@ export interface ListRecordsInput {
   zoneId: string
   search: string | null
   recordType: string | null
-  proxiedFilter: string | null
   tag: string | null
   page: bigint | null
   pageSize: bigint | null
@@ -4688,7 +4654,6 @@ export interface SaveRecordInput {
   recordType: string
   content: string
   ttl: bigint
-  proxied: boolean
   priority: bigint | null
   dataJson: string | null
   comment: string | null
@@ -5464,9 +5429,6 @@ export interface UpdateZoneSettingsInput {
   soaMinimum: bigint | null
   defaultTtl: bigint | null
   flattenMode: string | null
-  proxyIpv4Pool: string[] | null
-  proxyIpv6Pool: string[] | null
-  proxyCnameTarget: string | null
   catalogEnabled: boolean | null
   catalogGroup: string | null
   nameservers: string[] | null
@@ -5486,15 +5448,11 @@ export interface ZoneDetail<Selection extends boolean = false> {
   soaMinimum: true extends Selection ? Selected<bigint> : bigint
   defaultTtl: true extends Selection ? Selected<bigint> : bigint
   flattenMode: true extends Selection ? Selected<string> : string
-  proxyIpv4Pool: true extends Selection ? Selected<string[]> : string[]
-  proxyIpv6Pool: true extends Selection ? Selected<string[]> : string[]
-  proxyCnameTarget: true extends Selection ? Selected<string> : string
   catalogEnabled: true extends Selection ? Selected<boolean> : boolean
   catalogGroup: true extends Selection ? Selected<string> : string
   dnssecEnabled: true extends Selection ? Selected<boolean> : boolean
   nameservers: true extends Selection ? Selected<string[]> : string[]
   recordCount: true extends Selection ? Selected<bigint> : bigint
-  proxiedCount: true extends Selection ? Selected<bigint> : bigint
   syncStatus: true extends Selection ? Selected<string> : string
   nodeStatuses: true extends Selection ? Selected<ZoneNodeSync<Selection>[]> : ZoneNodeSync<Selection>[]
   updatedAt: true extends Selection ? Selected<string> : string
@@ -5587,21 +5545,6 @@ function decodeJSONZoneDetail$value(data: { [key: string]: unknown }, requireFie
     if (data['flattenMode'] == null) throw new TypeError('ZoneDetail.flattenMode cannot be null')
     obj['flattenMode'] = stringFromJSON(data['flattenMode'])
   }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxyIpv4Pool')) {
-    hasField = true
-    if (data['proxyIpv4Pool'] == null) throw new TypeError('ZoneDetail.proxyIpv4Pool cannot be null')
-    obj['proxyIpv4Pool'] = (data['proxyIpv4Pool'] as unknown[]).map(item => stringFromJSON(item))
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxyIpv6Pool')) {
-    hasField = true
-    if (data['proxyIpv6Pool'] == null) throw new TypeError('ZoneDetail.proxyIpv6Pool cannot be null')
-    obj['proxyIpv6Pool'] = (data['proxyIpv6Pool'] as unknown[]).map(item => stringFromJSON(item))
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxyCnameTarget')) {
-    hasField = true
-    if (data['proxyCnameTarget'] == null) throw new TypeError('ZoneDetail.proxyCnameTarget cannot be null')
-    obj['proxyCnameTarget'] = stringFromJSON(data['proxyCnameTarget'])
-  }
   if (Object.prototype.hasOwnProperty.call(data, 'catalogEnabled')) {
     hasField = true
     if (data['catalogEnabled'] == null) throw new TypeError('ZoneDetail.catalogEnabled cannot be null')
@@ -5626,11 +5569,6 @@ function decodeJSONZoneDetail$value(data: { [key: string]: unknown }, requireFie
     hasField = true
     if (data['recordCount'] == null) throw new TypeError('ZoneDetail.recordCount cannot be null')
     obj['recordCount'] = int64FromJSON(data['recordCount'])
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxiedCount')) {
-    hasField = true
-    if (data['proxiedCount'] == null) throw new TypeError('ZoneDetail.proxiedCount cannot be null')
-    obj['proxiedCount'] = int64FromJSON(data['proxiedCount'])
   }
   if (Object.prototype.hasOwnProperty.call(data, 'syncStatus')) {
     hasField = true
@@ -5674,15 +5612,11 @@ function decodeZoneDetail$value(dec: Decoder, depth: number): ZoneDetail<true> {
       case 11: obj['soaMinimum'] = dec.readInt(); break
       case 12: obj['defaultTtl'] = dec.readInt(); break
       case 13: obj['flattenMode'] = dec.readString(); break
-      case 14: obj['proxyIpv4Pool'] = dec.readStringArray(); break
-      case 15: obj['proxyIpv6Pool'] = dec.readStringArray(); break
-      case 16: obj['proxyCnameTarget'] = dec.readString(); break
       case 17: obj['catalogEnabled'] = dec.readBool(); break
       case 18: obj['catalogGroup'] = dec.readString(); break
       case 19: obj['dnssecEnabled'] = dec.readBool(); break
       case 20: obj['nameservers'] = dec.readStringArray(); break
       case 21: obj['recordCount'] = dec.readInt(); break
-      case 22: obj['proxiedCount'] = dec.readInt(); break
       case 23: obj['syncStatus'] = dec.readString(); break
       case 24: obj['nodeStatuses'] = decodeColumnarZoneNodeSync$value(dec.readBytes(), depth + 1); break
       case 25: obj['updatedAt'] = dec.readString(); break
@@ -5713,15 +5647,11 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
   let _soaMinimum: bigint[] | undefined
   let _defaultTtl: bigint[] | undefined
   let _flattenMode: string[] | undefined
-  let _proxyIpv4Pool: Uint8Array[] | undefined
-  let _proxyIpv6Pool: Uint8Array[] | undefined
-  let _proxyCnameTarget: string[] | undefined
   let _catalogEnabled: boolean[] | undefined
   let _catalogGroup: string[] | undefined
   let _dnssecEnabled: boolean[] | undefined
   let _nameservers: Uint8Array[] | undefined
   let _recordCount: bigint[] | undefined
-  let _proxiedCount: bigint[] | undefined
   let _syncStatus: string[] | undefined
   let _nodeStatuses: Uint8Array[] | undefined
   let _updatedAt: string[] | undefined
@@ -5740,21 +5670,6 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
       case 11: _soaMinimum = r.readColumnInt(); break
       case 12: _defaultTtl = r.readColumnInt(); break
       case 13: _flattenMode = r.readColumnString(); break
-      case 14:
-        if (_proxyIpv4Pool !== undefined) {
-          for (let i = 0; i < _proxyIpv4Pool.length; i++) {
-            void (decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[])
-          }
-        }
-        _proxyIpv4Pool = r.readColumnBytes(); break
-      case 15:
-        if (_proxyIpv6Pool !== undefined) {
-          for (let i = 0; i < _proxyIpv6Pool.length; i++) {
-            void (decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[])
-          }
-        }
-        _proxyIpv6Pool = r.readColumnBytes(); break
-      case 16: _proxyCnameTarget = r.readColumnString(); break
       case 17: _catalogEnabled = r.readColumnBool(); break
       case 18: _catalogGroup = r.readColumnString(); break
       case 19: _dnssecEnabled = r.readColumnBool(); break
@@ -5766,7 +5681,6 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
         }
         _nameservers = r.readColumnBytes(); break
       case 21: _recordCount = r.readColumnInt(); break
-      case 22: _proxiedCount = r.readColumnInt(); break
       case 23: _syncStatus = r.readColumnString(); break
       case 24:
         if (_nodeStatuses !== undefined) {
@@ -5781,7 +5695,7 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
   }
   if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing ZoneDetail columnar response data')
   const items: ZoneDetail<true>[] = new Array(r.count)
-  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _primaryNs !== undefined && _adminEmail !== undefined && _soaRefresh !== undefined && _soaRetry !== undefined && _soaExpire !== undefined && _soaMinimum !== undefined && _defaultTtl !== undefined && _flattenMode !== undefined && _proxyIpv4Pool !== undefined && _proxyIpv6Pool !== undefined && _proxyCnameTarget !== undefined && _catalogEnabled !== undefined && _catalogGroup !== undefined && _dnssecEnabled !== undefined && _nameservers !== undefined && _recordCount !== undefined && _proxiedCount !== undefined && _syncStatus !== undefined && _nodeStatuses !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _primaryNs !== undefined && _adminEmail !== undefined && _soaRefresh !== undefined && _soaRetry !== undefined && _soaExpire !== undefined && _soaMinimum !== undefined && _defaultTtl !== undefined && _flattenMode !== undefined && _catalogEnabled !== undefined && _catalogGroup !== undefined && _dnssecEnabled !== undefined && _nameservers !== undefined && _recordCount !== undefined && _syncStatus !== undefined && _nodeStatuses !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -5797,15 +5711,11 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
         soaMinimum: _soaMinimum[i],
         defaultTtl: _defaultTtl[i],
         flattenMode: _flattenMode[i],
-        proxyIpv4Pool: decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[],
-        proxyIpv6Pool: decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[],
-        proxyCnameTarget: _proxyCnameTarget[i],
         catalogEnabled: _catalogEnabled[i],
         catalogGroup: _catalogGroup[i],
         dnssecEnabled: _dnssecEnabled[i],
         nameservers: decodeScalarArray(_nameservers[i], 'String') as string[],
         recordCount: _recordCount[i],
-        proxiedCount: _proxiedCount[i],
         syncStatus: _syncStatus[i],
         nodeStatuses: decodeColumnarZoneNodeSync$value(_nodeStatuses[i], depth + 1),
         updatedAt: _updatedAt[i],
@@ -5827,15 +5737,11 @@ function decodeColumnarZoneDetail$value(data: Uint8Array, depth: number): ZoneDe
       if (_soaMinimum !== undefined) obj['soaMinimum'] = _soaMinimum[i]
       if (_defaultTtl !== undefined) obj['defaultTtl'] = _defaultTtl[i]
       if (_flattenMode !== undefined) obj['flattenMode'] = _flattenMode[i]
-      if (_proxyIpv4Pool !== undefined) obj['proxyIpv4Pool'] = decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[]
-      if (_proxyIpv6Pool !== undefined) obj['proxyIpv6Pool'] = decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[]
-      if (_proxyCnameTarget !== undefined) obj['proxyCnameTarget'] = _proxyCnameTarget[i]
       if (_catalogEnabled !== undefined) obj['catalogEnabled'] = _catalogEnabled[i]
       if (_catalogGroup !== undefined) obj['catalogGroup'] = _catalogGroup[i]
       if (_dnssecEnabled !== undefined) obj['dnssecEnabled'] = _dnssecEnabled[i]
       if (_nameservers !== undefined) obj['nameservers'] = decodeScalarArray(_nameservers[i], 'String') as string[]
       if (_recordCount !== undefined) obj['recordCount'] = _recordCount[i]
-      if (_proxiedCount !== undefined) obj['proxiedCount'] = _proxiedCount[i]
       if (_syncStatus !== undefined) obj['syncStatus'] = _syncStatus[i]
       if (_nodeStatuses !== undefined) obj['nodeStatuses'] = decodeColumnarZoneNodeSync$value(_nodeStatuses[i], depth + 1)
       if (_updatedAt !== undefined) obj['updatedAt'] = _updatedAt[i]
@@ -5860,15 +5766,11 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
   let _soaMinimum: bigint[] | undefined
   let _defaultTtl: bigint[] | undefined
   let _flattenMode: string[] | undefined
-  let _proxyIpv4Pool: Uint8Array[] | undefined
-  let _proxyIpv6Pool: Uint8Array[] | undefined
-  let _proxyCnameTarget: string[] | undefined
   let _catalogEnabled: boolean[] | undefined
   let _catalogGroup: string[] | undefined
   let _dnssecEnabled: boolean[] | undefined
   let _nameservers: Uint8Array[] | undefined
   let _recordCount: bigint[] | undefined
-  let _proxiedCount: bigint[] | undefined
   let _syncStatus: string[] | undefined
   let _nodeStatuses: Uint8Array[] | undefined
   let _updatedAt: string[] | undefined
@@ -5887,21 +5789,6 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
       case 11: _soaMinimum = r.readColumnInt(); break
       case 12: _defaultTtl = r.readColumnInt(); break
       case 13: _flattenMode = r.readColumnString(); break
-      case 14:
-        if (_proxyIpv4Pool !== undefined) {
-          for (let i = 0; i < _proxyIpv4Pool.length; i++) {
-            void (decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[])
-          }
-        }
-        _proxyIpv4Pool = r.readColumnBytes(); break
-      case 15:
-        if (_proxyIpv6Pool !== undefined) {
-          for (let i = 0; i < _proxyIpv6Pool.length; i++) {
-            void (decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[])
-          }
-        }
-        _proxyIpv6Pool = r.readColumnBytes(); break
-      case 16: _proxyCnameTarget = r.readColumnString(); break
       case 17: _catalogEnabled = r.readColumnBool(); break
       case 18: _catalogGroup = r.readColumnString(); break
       case 19: _dnssecEnabled = r.readColumnBool(); break
@@ -5913,7 +5800,6 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
         }
         _nameservers = r.readColumnBytes(); break
       case 21: _recordCount = r.readColumnInt(); break
-      case 22: _proxiedCount = r.readColumnInt(); break
       case 23: _syncStatus = r.readColumnString(); break
       case 24:
         if (_nodeStatuses !== undefined) {
@@ -5928,7 +5814,7 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
   }
   if (r.error) throw new Error(r.error)
   const items: ZoneDetail<true>[] = new Array(r.count)
-  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _primaryNs !== undefined && _adminEmail !== undefined && _soaRefresh !== undefined && _soaRetry !== undefined && _soaExpire !== undefined && _soaMinimum !== undefined && _defaultTtl !== undefined && _flattenMode !== undefined && _proxyIpv4Pool !== undefined && _proxyIpv6Pool !== undefined && _proxyCnameTarget !== undefined && _catalogEnabled !== undefined && _catalogGroup !== undefined && _dnssecEnabled !== undefined && _nameservers !== undefined && _recordCount !== undefined && _proxiedCount !== undefined && _syncStatus !== undefined && _nodeStatuses !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _primaryNs !== undefined && _adminEmail !== undefined && _soaRefresh !== undefined && _soaRetry !== undefined && _soaExpire !== undefined && _soaMinimum !== undefined && _defaultTtl !== undefined && _flattenMode !== undefined && _catalogEnabled !== undefined && _catalogGroup !== undefined && _dnssecEnabled !== undefined && _nameservers !== undefined && _recordCount !== undefined && _syncStatus !== undefined && _nodeStatuses !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -5944,15 +5830,11 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
         soaMinimum: _soaMinimum[i],
         defaultTtl: _defaultTtl[i],
         flattenMode: _flattenMode[i],
-        proxyIpv4Pool: decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[],
-        proxyIpv6Pool: decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[],
-        proxyCnameTarget: _proxyCnameTarget[i],
         catalogEnabled: _catalogEnabled[i],
         catalogGroup: _catalogGroup[i],
         dnssecEnabled: _dnssecEnabled[i],
         nameservers: decodeScalarArray(_nameservers[i], 'String') as string[],
         recordCount: _recordCount[i],
-        proxiedCount: _proxiedCount[i],
         syncStatus: _syncStatus[i],
         nodeStatuses: decodeColumnarZoneNodeSync$value(_nodeStatuses[i], 1 + 1),
         updatedAt: _updatedAt[i],
@@ -5974,15 +5856,11 @@ export function decodePaginatedZoneDetail(data: Uint8Array): Page<ZoneDetail<tru
       if (_soaMinimum !== undefined) obj['soaMinimum'] = _soaMinimum[i]
       if (_defaultTtl !== undefined) obj['defaultTtl'] = _defaultTtl[i]
       if (_flattenMode !== undefined) obj['flattenMode'] = _flattenMode[i]
-      if (_proxyIpv4Pool !== undefined) obj['proxyIpv4Pool'] = decodeScalarArray(_proxyIpv4Pool[i], 'String') as string[]
-      if (_proxyIpv6Pool !== undefined) obj['proxyIpv6Pool'] = decodeScalarArray(_proxyIpv6Pool[i], 'String') as string[]
-      if (_proxyCnameTarget !== undefined) obj['proxyCnameTarget'] = _proxyCnameTarget[i]
       if (_catalogEnabled !== undefined) obj['catalogEnabled'] = _catalogEnabled[i]
       if (_catalogGroup !== undefined) obj['catalogGroup'] = _catalogGroup[i]
       if (_dnssecEnabled !== undefined) obj['dnssecEnabled'] = _dnssecEnabled[i]
       if (_nameservers !== undefined) obj['nameservers'] = decodeScalarArray(_nameservers[i], 'String') as string[]
       if (_recordCount !== undefined) obj['recordCount'] = _recordCount[i]
-      if (_proxiedCount !== undefined) obj['proxiedCount'] = _proxiedCount[i]
       if (_syncStatus !== undefined) obj['syncStatus'] = _syncStatus[i]
       if (_nodeStatuses !== undefined) obj['nodeStatuses'] = decodeColumnarZoneNodeSync$value(_nodeStatuses[i], 1 + 1)
       if (_updatedAt !== undefined) obj['updatedAt'] = _updatedAt[i]
@@ -6469,7 +6347,6 @@ export interface ZoneSummary<Selection extends boolean = false> {
   paused: true extends Selection ? Selected<boolean> : boolean
   serial: true extends Selection ? Selected<bigint> : bigint
   recordCount: true extends Selection ? Selected<bigint> : bigint
-  proxiedCount: true extends Selection ? Selected<bigint> : bigint
   dnssecEnabled: true extends Selection ? Selected<boolean> : boolean
   flattenMode: true extends Selection ? Selected<string> : string
   syncStatus: true extends Selection ? Selected<string> : string
@@ -6531,11 +6408,6 @@ function decodeJSONZoneSummary$value(data: { [key: string]: unknown }, requireFi
     if (data['recordCount'] == null) throw new TypeError('ZoneSummary.recordCount cannot be null')
     obj['recordCount'] = int64FromJSON(data['recordCount'])
   }
-  if (Object.prototype.hasOwnProperty.call(data, 'proxiedCount')) {
-    hasField = true
-    if (data['proxiedCount'] == null) throw new TypeError('ZoneSummary.proxiedCount cannot be null')
-    obj['proxiedCount'] = int64FromJSON(data['proxiedCount'])
-  }
   if (Object.prototype.hasOwnProperty.call(data, 'dnssecEnabled')) {
     hasField = true
     if (data['dnssecEnabled'] == null) throw new TypeError('ZoneSummary.dnssecEnabled cannot be null')
@@ -6591,7 +6463,6 @@ function decodeZoneSummary$value(dec: Decoder, depth: number): ZoneSummary<true>
       case 4: obj['paused'] = dec.readBool(); break
       case 5: obj['serial'] = dec.readInt(); break
       case 6: obj['recordCount'] = dec.readInt(); break
-      case 7: obj['proxiedCount'] = dec.readInt(); break
       case 8: obj['dnssecEnabled'] = dec.readBool(); break
       case 9: obj['flattenMode'] = dec.readString(); break
       case 10: obj['syncStatus'] = dec.readString(); break
@@ -6619,7 +6490,6 @@ function decodeColumnarZoneSummary$value(data: Uint8Array, depth: number): ZoneS
   let _paused: boolean[] | undefined
   let _serial: bigint[] | undefined
   let _recordCount: bigint[] | undefined
-  let _proxiedCount: bigint[] | undefined
   let _dnssecEnabled: boolean[] | undefined
   let _flattenMode: string[] | undefined
   let _syncStatus: string[] | undefined
@@ -6635,7 +6505,6 @@ function decodeColumnarZoneSummary$value(data: Uint8Array, depth: number): ZoneS
       case 4: _paused = r.readColumnBool(); break
       case 5: _serial = r.readColumnInt(); break
       case 6: _recordCount = r.readColumnInt(); break
-      case 7: _proxiedCount = r.readColumnInt(); break
       case 8: _dnssecEnabled = r.readColumnBool(); break
       case 9: _flattenMode = r.readColumnString(); break
       case 10: _syncStatus = r.readColumnString(); break
@@ -6654,7 +6523,7 @@ function decodeColumnarZoneSummary$value(data: Uint8Array, depth: number): ZoneS
   }
   if (r.error !== null || r.offset() !== data.length) throw new Error(r.error ?? 'trailing ZoneSummary columnar response data')
   const items: ZoneSummary<true>[] = new Array(r.count)
-  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _recordCount !== undefined && _proxiedCount !== undefined && _dnssecEnabled !== undefined && _flattenMode !== undefined && _syncStatus !== undefined && _syncedNodes !== undefined && _totalNodes !== undefined && _nameservers !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _recordCount !== undefined && _dnssecEnabled !== undefined && _flattenMode !== undefined && _syncStatus !== undefined && _syncedNodes !== undefined && _totalNodes !== undefined && _nameservers !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -6663,7 +6532,6 @@ function decodeColumnarZoneSummary$value(data: Uint8Array, depth: number): ZoneS
         paused: _paused[i],
         serial: _serial[i],
         recordCount: _recordCount[i],
-        proxiedCount: _proxiedCount[i],
         dnssecEnabled: _dnssecEnabled[i],
         flattenMode: _flattenMode[i],
         syncStatus: _syncStatus[i],
@@ -6682,7 +6550,6 @@ function decodeColumnarZoneSummary$value(data: Uint8Array, depth: number): ZoneS
       if (_paused !== undefined) obj['paused'] = _paused[i]
       if (_serial !== undefined) obj['serial'] = _serial[i]
       if (_recordCount !== undefined) obj['recordCount'] = _recordCount[i]
-      if (_proxiedCount !== undefined) obj['proxiedCount'] = _proxiedCount[i]
       if (_dnssecEnabled !== undefined) obj['dnssecEnabled'] = _dnssecEnabled[i]
       if (_flattenMode !== undefined) obj['flattenMode'] = _flattenMode[i]
       if (_syncStatus !== undefined) obj['syncStatus'] = _syncStatus[i]
@@ -6704,7 +6571,6 @@ export function decodePaginatedZoneSummary(data: Uint8Array): Page<ZoneSummary<t
   let _paused: boolean[] | undefined
   let _serial: bigint[] | undefined
   let _recordCount: bigint[] | undefined
-  let _proxiedCount: bigint[] | undefined
   let _dnssecEnabled: boolean[] | undefined
   let _flattenMode: string[] | undefined
   let _syncStatus: string[] | undefined
@@ -6720,7 +6586,6 @@ export function decodePaginatedZoneSummary(data: Uint8Array): Page<ZoneSummary<t
       case 4: _paused = r.readColumnBool(); break
       case 5: _serial = r.readColumnInt(); break
       case 6: _recordCount = r.readColumnInt(); break
-      case 7: _proxiedCount = r.readColumnInt(); break
       case 8: _dnssecEnabled = r.readColumnBool(); break
       case 9: _flattenMode = r.readColumnString(); break
       case 10: _syncStatus = r.readColumnString(); break
@@ -6739,7 +6604,7 @@ export function decodePaginatedZoneSummary(data: Uint8Array): Page<ZoneSummary<t
   }
   if (r.error) throw new Error(r.error)
   const items: ZoneSummary<true>[] = new Array(r.count)
-  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _recordCount !== undefined && _proxiedCount !== undefined && _dnssecEnabled !== undefined && _flattenMode !== undefined && _syncStatus !== undefined && _syncedNodes !== undefined && _totalNodes !== undefined && _nameservers !== undefined && _updatedAt !== undefined) {
+  if (_id !== undefined && _name !== undefined && _pattern !== undefined && _paused !== undefined && _serial !== undefined && _recordCount !== undefined && _dnssecEnabled !== undefined && _flattenMode !== undefined && _syncStatus !== undefined && _syncedNodes !== undefined && _totalNodes !== undefined && _nameservers !== undefined && _updatedAt !== undefined) {
     for (let i = 0; i < r.count; i++) {
       items[i] = {
         id: _id[i],
@@ -6748,7 +6613,6 @@ export function decodePaginatedZoneSummary(data: Uint8Array): Page<ZoneSummary<t
         paused: _paused[i],
         serial: _serial[i],
         recordCount: _recordCount[i],
-        proxiedCount: _proxiedCount[i],
         dnssecEnabled: _dnssecEnabled[i],
         flattenMode: _flattenMode[i],
         syncStatus: _syncStatus[i],
@@ -6767,7 +6631,6 @@ export function decodePaginatedZoneSummary(data: Uint8Array): Page<ZoneSummary<t
       if (_paused !== undefined) obj['paused'] = _paused[i]
       if (_serial !== undefined) obj['serial'] = _serial[i]
       if (_recordCount !== undefined) obj['recordCount'] = _recordCount[i]
-      if (_proxiedCount !== undefined) obj['proxiedCount'] = _proxiedCount[i]
       if (_dnssecEnabled !== undefined) obj['dnssecEnabled'] = _dnssecEnabled[i]
       if (_flattenMode !== undefined) obj['flattenMode'] = _flattenMode[i]
       if (_syncStatus !== undefined) obj['syncStatus'] = _syncStatus[i]

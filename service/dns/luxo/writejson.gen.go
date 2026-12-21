@@ -1113,7 +1113,7 @@ func (v *ZoneSummary) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [14][]byte
+	var fields [13][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "id":
@@ -1140,33 +1140,29 @@ func (v *ZoneSummary) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[5]
 			fields[5] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxiedCount":
+		case "dnssecEnabled":
 			previous := fields[6]
 			fields[6] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "dnssecEnabled":
+		case "flattenMode":
 			previous := fields[7]
 			fields[7] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "flattenMode":
+		case "syncStatus":
 			previous := fields[8]
 			fields[8] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "syncStatus":
+		case "syncedNodes":
 			previous := fields[9]
 			fields[9] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "syncedNodes":
+		case "totalNodes":
 			previous := fields[10]
 			fields[10] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "totalNodes":
+		case "nameservers":
 			previous := fields[11]
 			fields[11] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "nameservers":
-			previous := fields[12]
-			fields[12] = value
 			if previous == nil {
 				return nil
 			}
@@ -1174,8 +1170,8 @@ func (v *ZoneSummary) readJSONInputDepth(raw []byte, depth int) error {
 				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 			})
 		case "updatedAt":
-			previous := fields[13]
-			fields[13] = value
+			previous := fields[12]
+			fields[12] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("ZoneSummary: unknown field %q", name)
@@ -1202,32 +1198,29 @@ func (v *ZoneSummary) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadField(fields[5], &out.RecordCount, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ZoneSummary.recordCount: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[6], &out.ProxiedCount, jsonutil.ParseInt64); err != nil {
-		return fmt.Errorf("ZoneSummary.proxiedCount: %w", err)
-	}
-	if err := jsonutil.ReadField(fields[7], &out.DnssecEnabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadField(fields[6], &out.DnssecEnabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("ZoneSummary.dnssecEnabled: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[8], &out.FlattenMode, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[7], &out.FlattenMode, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneSummary.flattenMode: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[9], &out.SyncStatus, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[8], &out.SyncStatus, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneSummary.syncStatus: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[10], &out.SyncedNodes, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadField(fields[9], &out.SyncedNodes, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ZoneSummary.syncedNodes: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[11], &out.TotalNodes, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadField(fields[10], &out.TotalNodes, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ZoneSummary.totalNodes: %w", err)
 	}
-	if raw := fields[12]; raw != nil {
+	if raw := fields[11]; raw != nil {
 		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 		if err != nil {
 			return fmt.Errorf("ZoneSummary.nameservers: %w", err)
 		}
 		out.Nameservers = value
 	}
-	if err := jsonutil.ReadField(fields[13], &out.UpdatedAt, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[12], &out.UpdatedAt, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneSummary.updatedAt: %w", err)
 	}
 	*v = out
@@ -1269,7 +1262,7 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [25][]byte
+	var fields [21][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "id":
@@ -1324,43 +1317,21 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[12]
 			fields[12] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxyIpv4Pool":
+		case "catalogEnabled":
 			previous := fields[13]
 			fields[13] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "proxyIpv6Pool":
+			return jsonutil.CheckJSONDepth(previous)
+		case "catalogGroup":
 			previous := fields[14]
 			fields[14] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "proxyCnameTarget":
+			return jsonutil.CheckJSONDepth(previous)
+		case "dnssecEnabled":
 			previous := fields[15]
 			fields[15] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "catalogEnabled":
+		case "nameservers":
 			previous := fields[16]
 			fields[16] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "catalogGroup":
-			previous := fields[17]
-			fields[17] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "dnssecEnabled":
-			previous := fields[18]
-			fields[18] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "nameservers":
-			previous := fields[19]
-			fields[19] = value
 			if previous == nil {
 				return nil
 			}
@@ -1368,20 +1339,16 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 			})
 		case "recordCount":
-			previous := fields[20]
-			fields[20] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "proxiedCount":
-			previous := fields[21]
-			fields[21] = value
+			previous := fields[17]
+			fields[17] = value
 			return jsonutil.CheckJSONDepth(previous)
 		case "syncStatus":
-			previous := fields[22]
-			fields[22] = value
+			previous := fields[18]
+			fields[18] = value
 			return jsonutil.CheckJSONDepth(previous)
 		case "nodeStatuses":
-			previous := fields[23]
-			fields[23] = value
+			previous := fields[19]
+			fields[19] = value
 			if previous == nil {
 				return nil
 			}
@@ -1391,8 +1358,8 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 				})
 			})
 		case "updatedAt":
-			previous := fields[24]
-			fields[24] = value
+			previous := fields[20]
+			fields[20] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("ZoneDetail: unknown field %q", name)
@@ -1440,49 +1407,29 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadField(fields[12], &out.FlattenMode, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneDetail.flattenMode: %w", err)
 	}
-	if raw := fields[13]; raw != nil {
-		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-		if err != nil {
-			return fmt.Errorf("ZoneDetail.proxyIpv4Pool: %w", err)
-		}
-		out.ProxyIpv4Pool = value
-	}
-	if raw := fields[14]; raw != nil {
-		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-		if err != nil {
-			return fmt.Errorf("ZoneDetail.proxyIpv6Pool: %w", err)
-		}
-		out.ProxyIpv6Pool = value
-	}
-	if err := jsonutil.ReadField(fields[15], &out.ProxyCnameTarget, jsonutil.ParseString); err != nil {
-		return fmt.Errorf("ZoneDetail.proxyCnameTarget: %w", err)
-	}
-	if err := jsonutil.ReadField(fields[16], &out.CatalogEnabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadField(fields[13], &out.CatalogEnabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("ZoneDetail.catalogEnabled: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[17], &out.CatalogGroup, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[14], &out.CatalogGroup, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneDetail.catalogGroup: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[18], &out.DnssecEnabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadField(fields[15], &out.DnssecEnabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("ZoneDetail.dnssecEnabled: %w", err)
 	}
-	if raw := fields[19]; raw != nil {
+	if raw := fields[16]; raw != nil {
 		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 		if err != nil {
 			return fmt.Errorf("ZoneDetail.nameservers: %w", err)
 		}
 		out.Nameservers = value
 	}
-	if err := jsonutil.ReadField(fields[20], &out.RecordCount, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadField(fields[17], &out.RecordCount, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ZoneDetail.recordCount: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[21], &out.ProxiedCount, jsonutil.ParseInt64); err != nil {
-		return fmt.Errorf("ZoneDetail.proxiedCount: %w", err)
-	}
-	if err := jsonutil.ReadField(fields[22], &out.SyncStatus, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[18], &out.SyncStatus, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneDetail.syncStatus: %w", err)
 	}
-	if raw := fields[23]; raw != nil {
+	if raw := fields[19]; raw != nil {
 		value, err := func() ([]ZoneNodeSync, error) {
 			return jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, func(item []byte) (ZoneNodeSync, error) {
 				var value ZoneNodeSync
@@ -1495,7 +1442,7 @@ func (v *ZoneDetail) readJSONInputDepth(raw []byte, depth int) error {
 		}
 		out.NodeStatuses = value
 	}
-	if err := jsonutil.ReadField(fields[24], &out.UpdatedAt, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[20], &out.UpdatedAt, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ZoneDetail.updatedAt: %w", err)
 	}
 	*v = out
@@ -1520,10 +1467,6 @@ func (*ZoneDetail) checkJSONInputDepth(reader *jsonutil.DepthReader, depth int) 
 	}
 	return reader.Object(func(name []byte) error {
 		switch string(name) {
-		case "proxyIpv4Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-		case "proxyIpv6Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 		case "nameservers":
 			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 		case "nodeStatuses":
@@ -1545,7 +1488,7 @@ func (v *CreateZoneInput) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [9][]byte
+	var fields [7][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "name":
@@ -1573,31 +1516,13 @@ func (v *CreateZoneInput) readJSONInputDepth(raw []byte, depth int) error {
 			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
 				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 			})
-		case "proxyIpv4Pool":
+		case "flattenMode":
 			previous := fields[5]
 			fields[5] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "proxyIpv6Pool":
-			previous := fields[6]
-			fields[6] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "flattenMode":
-			previous := fields[7]
-			fields[7] = value
 			return jsonutil.CheckJSONDepth(previous)
 		case "bindContent":
-			previous := fields[8]
-			fields[8] = value
+			previous := fields[6]
+			fields[6] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("CreateZoneInput: unknown field %q", name)
@@ -1627,28 +1552,10 @@ func (v *CreateZoneInput) readJSONInputDepth(raw []byte, depth int) error {
 			out.Nameservers = value
 		}
 	}
-	if raw := fields[5]; raw != nil {
-		if string(raw) != "null" {
-			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-			if err != nil {
-				return fmt.Errorf("CreateZoneInput.proxyIpv4Pool: %w", err)
-			}
-			out.ProxyIpv4Pool = value
-		}
-	}
-	if raw := fields[6]; raw != nil {
-		if string(raw) != "null" {
-			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-			if err != nil {
-				return fmt.Errorf("CreateZoneInput.proxyIpv6Pool: %w", err)
-			}
-			out.ProxyIpv6Pool = value
-		}
-	}
-	if err := jsonutil.ReadOptionalField(fields[7], &out.FlattenMode, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[5], &out.FlattenMode, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("CreateZoneInput.flattenMode: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[8], &out.BindContent, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[6], &out.BindContent, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("CreateZoneInput.bindContent: %w", err)
 	}
 	*v = out
@@ -1675,10 +1582,6 @@ func (*CreateZoneInput) checkJSONInputDepth(reader *jsonutil.DepthReader, depth 
 		switch string(name) {
 		case "nameservers":
 			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-		case "proxyIpv4Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-		case "proxyIpv6Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 		default:
 			return reader.JSON()
 		}
@@ -1694,7 +1597,7 @@ func (v *UpdateZoneSettingsInput) readJSONInputDepth(raw []byte, depth int) erro
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [17][]byte
+	var fields [14][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "id":
@@ -1741,39 +1644,17 @@ func (v *UpdateZoneSettingsInput) readJSONInputDepth(raw []byte, depth int) erro
 			previous := fields[10]
 			fields[10] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxyIpv4Pool":
+		case "catalogEnabled":
 			previous := fields[11]
 			fields[11] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "proxyIpv6Pool":
-			previous := fields[12]
-			fields[12] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "proxyCnameTarget":
-			previous := fields[13]
-			fields[13] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "catalogEnabled":
-			previous := fields[14]
-			fields[14] = value
 			return jsonutil.CheckJSONDepth(previous)
 		case "catalogGroup":
-			previous := fields[15]
-			fields[15] = value
+			previous := fields[12]
+			fields[12] = value
 			return jsonutil.CheckJSONDepth(previous)
 		case "nameservers":
-			previous := fields[16]
-			fields[16] = value
+			previous := fields[13]
+			fields[13] = value
 			if previous == nil {
 				return nil
 			}
@@ -1820,34 +1701,13 @@ func (v *UpdateZoneSettingsInput) readJSONInputDepth(raw []byte, depth int) erro
 	if err := jsonutil.ReadOptionalField(fields[10], &out.FlattenMode, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("UpdateZoneSettingsInput.flattenMode: %w", err)
 	}
-	if raw := fields[11]; raw != nil {
-		if string(raw) != "null" {
-			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-			if err != nil {
-				return fmt.Errorf("UpdateZoneSettingsInput.proxyIpv4Pool: %w", err)
-			}
-			out.ProxyIpv4Pool = value
-		}
-	}
-	if raw := fields[12]; raw != nil {
-		if string(raw) != "null" {
-			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
-			if err != nil {
-				return fmt.Errorf("UpdateZoneSettingsInput.proxyIpv6Pool: %w", err)
-			}
-			out.ProxyIpv6Pool = value
-		}
-	}
-	if err := jsonutil.ReadOptionalField(fields[13], &out.ProxyCnameTarget, jsonutil.ParseString); err != nil {
-		return fmt.Errorf("UpdateZoneSettingsInput.proxyCnameTarget: %w", err)
-	}
-	if err := jsonutil.ReadOptionalField(fields[14], &out.CatalogEnabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[11], &out.CatalogEnabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("UpdateZoneSettingsInput.catalogEnabled: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[15], &out.CatalogGroup, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[12], &out.CatalogGroup, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("UpdateZoneSettingsInput.catalogGroup: %w", err)
 	}
-	if raw := fields[16]; raw != nil {
+	if raw := fields[13]; raw != nil {
 		if string(raw) != "null" {
 			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 			if err != nil {
@@ -1878,10 +1738,6 @@ func (*UpdateZoneSettingsInput) checkJSONInputDepth(reader *jsonutil.DepthReader
 	}
 	return reader.Object(func(name []byte) error {
 		switch string(name) {
-		case "proxyIpv4Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-		case "proxyIpv6Pool":
-			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 		case "nameservers":
 			return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 		default:
@@ -2009,7 +1865,7 @@ func (v *DnsRecord) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [17][]byte
+	var fields [15][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "id":
@@ -2040,27 +1896,32 @@ func (v *DnsRecord) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[6]
 			fields[6] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxied":
+		case "priority":
 			previous := fields[7]
 			fields[7] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxiable":
+		case "dataJson":
 			previous := fields[8]
 			fields[8] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "priority":
+		case "comment":
 			previous := fields[9]
 			fields[9] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "dataJson":
+		case "tags":
 			previous := fields[10]
 			fields[10] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "comment":
+			if previous == nil {
+				return nil
+			}
+			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
+				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
+			})
+		case "disabled":
 			previous := fields[11]
 			fields[11] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "tags":
+		case "flattenedIps":
 			previous := fields[12]
 			fields[12] = value
 			if previous == nil {
@@ -2069,26 +1930,13 @@ func (v *DnsRecord) readJSONInputDepth(raw []byte, depth int) error {
 			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
 				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 			})
-		case "disabled":
+		case "effectiveTarget":
 			previous := fields[13]
 			fields[13] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "flattenedIps":
+		case "updatedAt":
 			previous := fields[14]
 			fields[14] = value
-			if previous == nil {
-				return nil
-			}
-			return jsonutil.CheckJSONValueDepth(previous, func(reader *jsonutil.DepthReader) error {
-				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
-			})
-		case "effectiveTarget":
-			previous := fields[15]
-			fields[15] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "updatedAt":
-			previous := fields[16]
-			fields[16] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("DnsRecord: unknown field %q", name)
@@ -2118,42 +1966,36 @@ func (v *DnsRecord) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadField(fields[6], &out.Ttl, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("DnsRecord.ttl: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[7], &out.Proxied, jsonutil.ParseBool); err != nil {
-		return fmt.Errorf("DnsRecord.proxied: %w", err)
-	}
-	if err := jsonutil.ReadField(fields[8], &out.Proxiable, jsonutil.ParseBool); err != nil {
-		return fmt.Errorf("DnsRecord.proxiable: %w", err)
-	}
-	if err := jsonutil.ReadOptionalField(fields[9], &out.Priority, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[7], &out.Priority, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("DnsRecord.priority: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[10], &out.DataJson, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[8], &out.DataJson, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("DnsRecord.dataJson: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[11], &out.Comment, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[9], &out.Comment, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("DnsRecord.comment: %w", err)
 	}
-	if raw := fields[12]; raw != nil {
+	if raw := fields[10]; raw != nil {
 		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 		if err != nil {
 			return fmt.Errorf("DnsRecord.tags: %w", err)
 		}
 		out.Tags = value
 	}
-	if err := jsonutil.ReadField(fields[13], &out.Disabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadField(fields[11], &out.Disabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("DnsRecord.disabled: %w", err)
 	}
-	if raw := fields[14]; raw != nil {
+	if raw := fields[12]; raw != nil {
 		value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 		if err != nil {
 			return fmt.Errorf("DnsRecord.flattenedIps: %w", err)
 		}
 		out.FlattenedIps = value
 	}
-	if err := jsonutil.ReadField(fields[15], &out.EffectiveTarget, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[13], &out.EffectiveTarget, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("DnsRecord.effectiveTarget: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[16], &out.UpdatedAt, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadField(fields[14], &out.UpdatedAt, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("DnsRecord.updatedAt: %w", err)
 	}
 	*v = out
@@ -2197,7 +2039,7 @@ func (v *ListRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [7][]byte
+	var fields [6][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "zoneId":
@@ -2212,21 +2054,17 @@ func (v *ListRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[2]
 			fields[2] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxiedFilter":
+		case "tag":
 			previous := fields[3]
 			fields[3] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "tag":
+		case "page":
 			previous := fields[4]
 			fields[4] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "page":
+		case "pageSize":
 			previous := fields[5]
 			fields[5] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "pageSize":
-			previous := fields[6]
-			fields[6] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("ListRecordsInput: unknown field %q", name)
@@ -2244,16 +2082,13 @@ func (v *ListRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadOptionalField(fields[2], &out.RecordType, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ListRecordsInput.recordType: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[3], &out.ProxiedFilter, jsonutil.ParseString); err != nil {
-		return fmt.Errorf("ListRecordsInput.proxiedFilter: %w", err)
-	}
-	if err := jsonutil.ReadOptionalField(fields[4], &out.Tag, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[3], &out.Tag, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("ListRecordsInput.tag: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[5], &out.Page, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[4], &out.Page, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ListRecordsInput.page: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[6], &out.PageSize, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[5], &out.PageSize, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("ListRecordsInput.pageSize: %w", err)
 	}
 	*v = out
@@ -2389,7 +2224,7 @@ func (v *SaveRecordInput) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [11][]byte
+	var fields [10][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "zoneId":
@@ -2412,25 +2247,21 @@ func (v *SaveRecordInput) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[4]
 			fields[4] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxied":
+		case "priority":
 			previous := fields[5]
 			fields[5] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "priority":
+		case "dataJson":
 			previous := fields[6]
 			fields[6] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "dataJson":
+		case "comment":
 			previous := fields[7]
 			fields[7] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "comment":
+		case "tags":
 			previous := fields[8]
 			fields[8] = value
-			return jsonutil.CheckJSONDepth(previous)
-		case "tags":
-			previous := fields[9]
-			fields[9] = value
 			if previous == nil {
 				return nil
 			}
@@ -2438,8 +2269,8 @@ func (v *SaveRecordInput) readJSONInputDepth(raw []byte, depth int) error {
 				return reader.List(codec.MaxArrayElements, (*jsonutil.DepthReader).JSON)
 			})
 		case "disabled":
-			previous := fields[10]
-			fields[10] = value
+			previous := fields[9]
+			fields[9] = value
 			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("SaveRecordInput: unknown field %q", name)
@@ -2463,19 +2294,16 @@ func (v *SaveRecordInput) readJSONInputDepth(raw []byte, depth int) error {
 	if err := jsonutil.ReadField(fields[4], &out.Ttl, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("SaveRecordInput.ttl: %w", err)
 	}
-	if err := jsonutil.ReadField(fields[5], &out.Proxied, jsonutil.ParseBool); err != nil {
-		return fmt.Errorf("SaveRecordInput.proxied: %w", err)
-	}
-	if err := jsonutil.ReadOptionalField(fields[6], &out.Priority, jsonutil.ParseInt64); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[5], &out.Priority, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("SaveRecordInput.priority: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[7], &out.DataJson, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[6], &out.DataJson, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("SaveRecordInput.dataJson: %w", err)
 	}
-	if err := jsonutil.ReadOptionalField(fields[8], &out.Comment, jsonutil.ParseString); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[7], &out.Comment, jsonutil.ParseString); err != nil {
 		return fmt.Errorf("SaveRecordInput.comment: %w", err)
 	}
-	if raw := fields[9]; raw != nil {
+	if raw := fields[8]; raw != nil {
 		if string(raw) != "null" {
 			value, err := jsonutil.ParseArrayBounded(raw, codec.MaxArrayElements, jsonutil.ParseString)
 			if err != nil {
@@ -2484,7 +2312,7 @@ func (v *SaveRecordInput) readJSONInputDepth(raw []byte, depth int) error {
 			out.Tags = value
 		}
 	}
-	if err := jsonutil.ReadOptionalField(fields[10], &out.Disabled, jsonutil.ParseBool); err != nil {
+	if err := jsonutil.ReadOptionalField(fields[9], &out.Disabled, jsonutil.ParseBool); err != nil {
 		return fmt.Errorf("SaveRecordInput.disabled: %w", err)
 	}
 	*v = out
@@ -2526,7 +2354,7 @@ func (v *BatchRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 	if depth > codec.MaxModelDepth {
 		return codec.ErrModelDepth
 	}
-	var fields [5][]byte
+	var fields [4][]byte
 	if err := jsonutil.VisitObject(raw, func(name, value []byte) error {
 		switch string(name) {
 		case "zoneId":
@@ -2550,10 +2378,6 @@ func (v *BatchRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 			previous := fields[3]
 			fields[3] = value
 			return jsonutil.CheckJSONDepth(previous)
-		case "proxied":
-			previous := fields[4]
-			fields[4] = value
-			return jsonutil.CheckJSONDepth(previous)
 		default:
 			return fmt.Errorf("BatchRecordsInput: unknown field %q", name)
 		}
@@ -2576,9 +2400,6 @@ func (v *BatchRecordsInput) readJSONInputDepth(raw []byte, depth int) error {
 	}
 	if err := jsonutil.ReadOptionalField(fields[3], &out.Ttl, jsonutil.ParseInt64); err != nil {
 		return fmt.Errorf("BatchRecordsInput.ttl: %w", err)
-	}
-	if err := jsonutil.ReadOptionalField(fields[4], &out.Proxied, jsonutil.ParseBool); err != nil {
-		return fmt.Errorf("BatchRecordsInput.proxied: %w", err)
 	}
 	*v = out
 	return nil
@@ -7915,10 +7736,6 @@ func (z ZoneSummary) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int
 		buf.AppendByte(6)
 		buf.WriteLuxoInt(z.RecordCount)
 	}
-	if codec.FieldMaskHas(mask, 7) {
-		buf.AppendByte(7)
-		buf.WriteLuxoInt(z.ProxiedCount)
-	}
 	if codec.FieldMaskHas(mask, 8) {
 		buf.AppendByte(8)
 		buf.WriteLuxoBool(z.DnssecEnabled)
@@ -7994,8 +7811,6 @@ func (z *ZoneSummary) readLuxoDepth(dec *codec.Decoder, depth int) {
 			z.Serial = dec.ReadInt()
 		case 6:
 			z.RecordCount = dec.ReadInt()
-		case 7:
-			z.ProxiedCount = dec.ReadInt()
 		case 8:
 			z.DnssecEnabled = dec.ReadBool()
 		case 9:
@@ -8084,13 +7899,6 @@ func readColumnarZoneSummaryDepth(data []byte, depth int) ([]ZoneSummary, error)
 					break
 				}
 				items[_row].RecordCount = dec.ReadInt()
-			}
-		case 7:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].ProxiedCount = dec.ReadInt()
 			}
 		case 8:
 			for _row := range items {
@@ -8224,12 +8032,6 @@ func writeColumnarZoneSummaryDepth(buf *api.ResponseBuf, items []ZoneSummary, ma
 			buf.WriteLuxoInt(items[_row].RecordCount)
 		}
 	}
-	if codec.FieldMaskHas(mask, 7) {
-		buf.AppendByte(7)
-		for _row := range items {
-			buf.WriteLuxoInt(items[_row].ProxiedCount)
-		}
-	}
 	if codec.FieldMaskHas(mask, 8) {
 		buf.AppendByte(8)
 		for _row := range items {
@@ -8332,9 +8134,6 @@ func (z ZoneDetail) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int)
 	if codec.FieldMaskHas(mask, 13) {
 		_arenaLen += len(z.FlattenMode)
 	}
-	if codec.FieldMaskHas(mask, 16) {
-		_arenaLen += len(z.ProxyCnameTarget)
-	}
 	if codec.FieldMaskHas(mask, 18) {
 		_arenaLen += len(z.CatalogGroup)
 	}
@@ -8409,34 +8208,6 @@ func (z ZoneDetail) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int)
 			return err
 		}
 	}
-	if codec.FieldMaskHas(mask, 14) {
-		buf.AppendByte(14)
-		if err := buf.WriteLuxoArrayHeader(len(z.ProxyIpv4Pool)); err != nil {
-			return err
-		}
-		for _, v := range z.ProxyIpv4Pool {
-			if err := buf.WriteLuxoString(v); err != nil {
-				return err
-			}
-		}
-	}
-	if codec.FieldMaskHas(mask, 15) {
-		buf.AppendByte(15)
-		if err := buf.WriteLuxoArrayHeader(len(z.ProxyIpv6Pool)); err != nil {
-			return err
-		}
-		for _, v := range z.ProxyIpv6Pool {
-			if err := buf.WriteLuxoString(v); err != nil {
-				return err
-			}
-		}
-	}
-	if codec.FieldMaskHas(mask, 16) {
-		buf.AppendByte(16)
-		if err := buf.WriteLuxoString(z.ProxyCnameTarget); err != nil {
-			return err
-		}
-	}
 	if codec.FieldMaskHas(mask, 17) {
 		buf.AppendByte(17)
 		buf.WriteLuxoBool(z.CatalogEnabled)
@@ -8465,10 +8236,6 @@ func (z ZoneDetail) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int)
 	if codec.FieldMaskHas(mask, 21) {
 		buf.AppendByte(21)
 		buf.WriteLuxoInt(z.RecordCount)
-	}
-	if codec.FieldMaskHas(mask, 22) {
-		buf.AppendByte(22)
-		buf.WriteLuxoInt(z.ProxiedCount)
 	}
 	if codec.FieldMaskHas(mask, 23) {
 		buf.AppendByte(23)
@@ -8539,12 +8306,6 @@ func (z *ZoneDetail) readLuxoDepth(dec *codec.Decoder, depth int) {
 			z.DefaultTtl = dec.ReadInt()
 		case 13:
 			z.FlattenMode = dec.ReadStringArena(_arena, &_arenaOff)
-		case 14:
-			z.ProxyIpv4Pool = dec.ReadStringArray()
-		case 15:
-			z.ProxyIpv6Pool = dec.ReadStringArray()
-		case 16:
-			z.ProxyCnameTarget = dec.ReadStringArena(_arena, &_arenaOff)
 		case 17:
 			z.CatalogEnabled = dec.ReadBool()
 		case 18:
@@ -8555,8 +8316,6 @@ func (z *ZoneDetail) readLuxoDepth(dec *codec.Decoder, depth int) {
 			z.Nameservers = dec.ReadStringArray()
 		case 21:
 			z.RecordCount = dec.ReadInt()
-		case 22:
-			z.ProxiedCount = dec.ReadInt()
 		case 23:
 			z.SyncStatus = dec.ReadStringArena(_arena, &_arenaOff)
 		case 24:
@@ -8620,12 +8379,6 @@ func (z *ZoneDetail) readLuxoInputDepth(dec *codec.Decoder, depth int) {
 			z.DefaultTtl = dec.ReadInt()
 		case 13:
 			z.FlattenMode = dec.ReadStringArena(_arena, &_arenaOff)
-		case 14:
-			z.ProxyIpv4Pool = dec.ReadStringArray()
-		case 15:
-			z.ProxyIpv6Pool = dec.ReadStringArray()
-		case 16:
-			z.ProxyCnameTarget = dec.ReadStringArena(_arena, &_arenaOff)
 		case 17:
 			z.CatalogEnabled = dec.ReadBool()
 		case 18:
@@ -8636,8 +8389,6 @@ func (z *ZoneDetail) readLuxoInputDepth(dec *codec.Decoder, depth int) {
 			z.Nameservers = dec.ReadStringArray()
 		case 21:
 			z.RecordCount = dec.ReadInt()
-		case 22:
-			z.ProxiedCount = dec.ReadInt()
 		case 23:
 			z.SyncStatus = dec.ReadStringArena(_arena, &_arenaOff)
 		case 24:
@@ -8774,41 +8525,6 @@ func readColumnarZoneDetailDepth(data []byte, depth int) ([]ZoneDetail, error) {
 				}
 				items[_row].FlattenMode = dec.ReadStringArena(_arena, &_arenaOff)
 			}
-		case 14:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv4Pool = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 15:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv6Pool = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 16:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].ProxyCnameTarget = dec.ReadStringArena(_arena, &_arenaOff)
-			}
 		case 17:
 			for _row := range items {
 				if dec.Err() != nil {
@@ -8850,13 +8566,6 @@ func readColumnarZoneDetailDepth(data []byte, depth int) ([]ZoneDetail, error) {
 					break
 				}
 				items[_row].RecordCount = dec.ReadInt()
-			}
-		case 22:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].ProxiedCount = dec.ReadInt()
 			}
 		case 23:
 			for _row := range items {
@@ -9017,48 +8726,6 @@ func writeColumnarZoneDetailDepth(buf *api.ResponseBuf, items []ZoneDetail, mask
 			_arenaSize += len(v)
 		}
 	}
-	if codec.FieldMaskHas(mask, 14) {
-		buf.AppendByte(14)
-		for _row := range items {
-			values := items[_row].ProxyIpv4Pool
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
-	if codec.FieldMaskHas(mask, 15) {
-		buf.AppendByte(15)
-		for _row := range items {
-			values := items[_row].ProxyIpv6Pool
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
-	if codec.FieldMaskHas(mask, 16) {
-		buf.AppendByte(16)
-		for _row := range items {
-			v := items[_row].ProxyCnameTarget
-			if err := buf.WriteLuxoString(v); err != nil {
-				return err
-			}
-			_arenaSize += len(v)
-		}
-	}
 	if codec.FieldMaskHas(mask, 17) {
 		buf.AppendByte(17)
 		for _row := range items {
@@ -9101,12 +8768,6 @@ func writeColumnarZoneDetailDepth(buf *api.ResponseBuf, items []ZoneDetail, mask
 		buf.AppendByte(21)
 		for _row := range items {
 			buf.WriteLuxoInt(items[_row].RecordCount)
-		}
-	}
-	if codec.FieldMaskHas(mask, 22) {
-		buf.AppendByte(22)
-		for _row := range items {
-			buf.WriteLuxoInt(items[_row].ProxiedCount)
 		}
 	}
 	if codec.FieldMaskHas(mask, 23) {
@@ -9233,38 +8894,6 @@ func (c CreateZoneInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth
 			}
 		}
 	}
-	if codec.FieldMaskHas(mask, 6) {
-		buf.AppendByte(6)
-		if c.ProxyIpv4Pool == nil {
-			buf.WriteLuxoNull()
-		} else {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoArrayHeader(len(c.ProxyIpv4Pool)); err != nil {
-				return err
-			}
-			for _, v := range c.ProxyIpv4Pool {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	if codec.FieldMaskHas(mask, 7) {
-		buf.AppendByte(7)
-		if c.ProxyIpv6Pool == nil {
-			buf.WriteLuxoNull()
-		} else {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoArrayHeader(len(c.ProxyIpv6Pool)); err != nil {
-				return err
-			}
-			for _, v := range c.ProxyIpv6Pool {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-		}
-	}
 	if codec.FieldMaskHas(mask, 8) {
 		buf.AppendByte(8)
 		if c.FlattenMode != nil {
@@ -9324,20 +8953,6 @@ func (c *CreateZoneInput) readLuxoDepth(dec *codec.Decoder, depth int) {
 				break
 			}
 			c.Nameservers = dec.ReadStringArray()
-		case 6:
-
-			if !dec.ReadBool() {
-				c.ProxyIpv4Pool = nil
-				break
-			}
-			c.ProxyIpv4Pool = dec.ReadStringArray()
-		case 7:
-
-			if !dec.ReadBool() {
-				c.ProxyIpv6Pool = nil
-				break
-			}
-			c.ProxyIpv6Pool = dec.ReadStringArray()
 		case 8:
 			c.FlattenMode = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 		case 9:
@@ -9419,42 +9034,6 @@ func readColumnarCreateZoneInputDepth(data []byte, depth int) ([]CreateZoneInput
 					dec := codec.NewDecoder(_parent.ReadBytes())
 					if _parent.Err() == nil {
 						items[_row].Nameservers = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 6:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				if !dec.ReadBool() {
-					items[_row].ProxyIpv4Pool = nil
-					continue
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv4Pool = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 7:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				if !dec.ReadBool() {
-					items[_row].ProxyIpv6Pool = nil
-					continue
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv6Pool = dec.ReadStringArray()
 						_parent.Fail(dec.Finish())
 					}
 				}
@@ -9577,48 +9156,6 @@ func writeColumnarCreateZoneInputDepth(buf *api.ResponseBuf, items []CreateZoneI
 			buf.EndMessage(_frame)
 		}
 	}
-	if codec.FieldMaskHas(mask, 6) {
-		buf.AppendByte(6)
-		for _row := range items {
-			values := items[_row].ProxyIpv4Pool
-			if values == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
-	if codec.FieldMaskHas(mask, 7) {
-		buf.AppendByte(7)
-		for _row := range items {
-			values := items[_row].ProxyIpv6Pool
-			if values == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
 	if codec.FieldMaskHas(mask, 8) {
 		buf.AppendByte(8)
 		for _row := range items {
@@ -9682,9 +9219,6 @@ func (u UpdateZoneSettingsInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byt
 	}
 	if codec.FieldMaskHas(mask, 11) && u.FlattenMode != nil {
 		_arenaLen += len(*u.FlattenMode)
-	}
-	if codec.FieldMaskHas(mask, 14) && u.ProxyCnameTarget != nil {
-		_arenaLen += len(*u.ProxyCnameTarget)
 	}
 	if codec.FieldMaskHas(mask, 16) && u.CatalogGroup != nil {
 		_arenaLen += len(*u.CatalogGroup)
@@ -9794,49 +9328,6 @@ func (u UpdateZoneSettingsInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byt
 			buf.WriteLuxoNull()
 		}
 	}
-	if codec.FieldMaskHas(mask, 12) {
-		buf.AppendByte(12)
-		if u.ProxyIpv4Pool == nil {
-			buf.WriteLuxoNull()
-		} else {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoArrayHeader(len(u.ProxyIpv4Pool)); err != nil {
-				return err
-			}
-			for _, v := range u.ProxyIpv4Pool {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	if codec.FieldMaskHas(mask, 13) {
-		buf.AppendByte(13)
-		if u.ProxyIpv6Pool == nil {
-			buf.WriteLuxoNull()
-		} else {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoArrayHeader(len(u.ProxyIpv6Pool)); err != nil {
-				return err
-			}
-			for _, v := range u.ProxyIpv6Pool {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	if codec.FieldMaskHas(mask, 14) {
-		buf.AppendByte(14)
-		if u.ProxyCnameTarget != nil {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoString(*u.ProxyCnameTarget); err != nil {
-				return err
-			}
-		} else {
-			buf.WriteLuxoNull()
-		}
-	}
 	if codec.FieldMaskHas(mask, 15) {
 		buf.AppendByte(15)
 		if u.CatalogEnabled != nil {
@@ -9917,22 +9408,6 @@ func (u *UpdateZoneSettingsInput) readLuxoDepth(dec *codec.Decoder, depth int) {
 			u.DefaultTtl = dec.ReadIntPtr()
 		case 11:
 			u.FlattenMode = dec.ReadStringArenaPtr(_arena, &_arenaOff)
-		case 12:
-
-			if !dec.ReadBool() {
-				u.ProxyIpv4Pool = nil
-				break
-			}
-			u.ProxyIpv4Pool = dec.ReadStringArray()
-		case 13:
-
-			if !dec.ReadBool() {
-				u.ProxyIpv6Pool = nil
-				break
-			}
-			u.ProxyIpv6Pool = dec.ReadStringArray()
-		case 14:
-			u.ProxyCnameTarget = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 		case 15:
 			u.CatalogEnabled = dec.ReadBoolPtr()
 		case 16:
@@ -10055,49 +9530,6 @@ func readColumnarUpdateZoneSettingsInputDepth(data []byte, depth int) ([]UpdateZ
 					break
 				}
 				items[_row].FlattenMode = dec.ReadStringArenaPtr(_arena, &_arenaOff)
-			}
-		case 12:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				if !dec.ReadBool() {
-					items[_row].ProxyIpv4Pool = nil
-					continue
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv4Pool = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 13:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				if !dec.ReadBool() {
-					items[_row].ProxyIpv6Pool = nil
-					continue
-				}
-				{
-					_parent := dec
-					dec := codec.NewDecoder(_parent.ReadBytes())
-					if _parent.Err() == nil {
-						items[_row].ProxyIpv6Pool = dec.ReadStringArray()
-						_parent.Fail(dec.Finish())
-					}
-				}
-			}
-		case 14:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].ProxyCnameTarget = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 			}
 		case 15:
 			for _row := range items {
@@ -10289,63 +9721,6 @@ func writeColumnarUpdateZoneSettingsInputDepth(buf *api.ResponseBuf, items []Upd
 			}
 			buf.WriteLuxoPresent()
 			v := *items[_row].FlattenMode
-			if err := buf.WriteLuxoString(v); err != nil {
-				return err
-			}
-			_arenaSize += len(v)
-		}
-	}
-	if codec.FieldMaskHas(mask, 12) {
-		buf.AppendByte(12)
-		for _row := range items {
-			values := items[_row].ProxyIpv4Pool
-			if values == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
-	if codec.FieldMaskHas(mask, 13) {
-		buf.AppendByte(13)
-		for _row := range items {
-			values := items[_row].ProxyIpv6Pool
-			if values == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			_frame := buf.BeginMessage()
-			if err := buf.WriteLuxoArrayHeader(len(values)); err != nil {
-				return err
-			}
-			for _, v := range values {
-				if err := buf.WriteLuxoString(v); err != nil {
-					return err
-				}
-			}
-			buf.EndMessage(_frame)
-		}
-	}
-	if codec.FieldMaskHas(mask, 14) {
-		buf.AppendByte(14)
-		for _row := range items {
-			if items[_row].ProxyCnameTarget == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			v := *items[_row].ProxyCnameTarget
 			if err := buf.WriteLuxoString(v); err != nil {
 				return err
 			}
@@ -10810,14 +10185,6 @@ func (d DnsRecord) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth int) 
 		buf.AppendByte(7)
 		buf.WriteLuxoInt(d.Ttl)
 	}
-	if codec.FieldMaskHas(mask, 8) {
-		buf.AppendByte(8)
-		buf.WriteLuxoBool(d.Proxied)
-	}
-	if codec.FieldMaskHas(mask, 9) {
-		buf.AppendByte(9)
-		buf.WriteLuxoBool(d.Proxiable)
-	}
 	if codec.FieldMaskHas(mask, 10) {
 		buf.AppendByte(10)
 		if d.Priority != nil {
@@ -10913,10 +10280,6 @@ func (d *DnsRecord) readLuxoDepth(dec *codec.Decoder, depth int) {
 			d.Content = dec.ReadStringArena(_arena, &_arenaOff)
 		case 7:
 			d.Ttl = dec.ReadInt()
-		case 8:
-			d.Proxied = dec.ReadBool()
-		case 9:
-			d.Proxiable = dec.ReadBool()
 		case 10:
 			d.Priority = dec.ReadIntPtr()
 		case 11:
@@ -11014,20 +10377,6 @@ func readColumnarDnsRecordDepth(data []byte, depth int) ([]DnsRecord, error) {
 					break
 				}
 				items[_row].Ttl = dec.ReadInt()
-			}
-		case 8:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].Proxied = dec.ReadBool()
-			}
-		case 9:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].Proxiable = dec.ReadBool()
 			}
 		case 10:
 			for _row := range items {
@@ -11193,18 +10542,6 @@ func writeColumnarDnsRecordDepth(buf *api.ResponseBuf, items []DnsRecord, mask [
 			buf.WriteLuxoInt(items[_row].Ttl)
 		}
 	}
-	if codec.FieldMaskHas(mask, 8) {
-		buf.AppendByte(8)
-		for _row := range items {
-			buf.WriteLuxoBool(items[_row].Proxied)
-		}
-	}
-	if codec.FieldMaskHas(mask, 9) {
-		buf.AppendByte(9)
-		for _row := range items {
-			buf.WriteLuxoBool(items[_row].Proxiable)
-		}
-	}
 	if codec.FieldMaskHas(mask, 10) {
 		buf.AppendByte(10)
 		for _row := range items {
@@ -11322,9 +10659,6 @@ func (l ListRecordsInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, dept
 	if codec.FieldMaskHas(mask, 3) && l.RecordType != nil {
 		_arenaLen += len(*l.RecordType)
 	}
-	if codec.FieldMaskHas(mask, 4) && l.ProxiedFilter != nil {
-		_arenaLen += len(*l.ProxiedFilter)
-	}
 	if codec.FieldMaskHas(mask, 5) && l.Tag != nil {
 		_arenaLen += len(*l.Tag)
 	}
@@ -11351,17 +10685,6 @@ func (l ListRecordsInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, dept
 		if l.RecordType != nil {
 			buf.WriteLuxoPresent()
 			if err := buf.WriteLuxoString(*l.RecordType); err != nil {
-				return err
-			}
-		} else {
-			buf.WriteLuxoNull()
-		}
-	}
-	if codec.FieldMaskHas(mask, 4) {
-		buf.AppendByte(4)
-		if l.ProxiedFilter != nil {
-			buf.WriteLuxoPresent()
-			if err := buf.WriteLuxoString(*l.ProxiedFilter); err != nil {
 				return err
 			}
 		} else {
@@ -11425,8 +10748,6 @@ func (l *ListRecordsInput) readLuxoDepth(dec *codec.Decoder, depth int) {
 			l.Search = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 		case 3:
 			l.RecordType = dec.ReadStringArenaPtr(_arena, &_arenaOff)
-		case 4:
-			l.ProxiedFilter = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 		case 5:
 			l.Tag = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 		case 6:
@@ -11488,13 +10809,6 @@ func readColumnarListRecordsInputDepth(data []byte, depth int) ([]ListRecordsInp
 					break
 				}
 				items[_row].RecordType = dec.ReadStringArenaPtr(_arena, &_arenaOff)
-			}
-		case 4:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].ProxiedFilter = dec.ReadStringArenaPtr(_arena, &_arenaOff)
 			}
 		case 5:
 			for _row := range items {
@@ -11579,21 +10893,6 @@ func writeColumnarListRecordsInputDepth(buf *api.ResponseBuf, items []ListRecord
 			}
 			buf.WriteLuxoPresent()
 			v := *items[_row].RecordType
-			if err := buf.WriteLuxoString(v); err != nil {
-				return err
-			}
-			_arenaSize += len(v)
-		}
-	}
-	if codec.FieldMaskHas(mask, 4) {
-		buf.AppendByte(4)
-		for _row := range items {
-			if items[_row].ProxiedFilter == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			v := *items[_row].ProxiedFilter
 			if err := buf.WriteLuxoString(v); err != nil {
 				return err
 			}
@@ -11928,10 +11227,6 @@ func (s SaveRecordInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, depth
 		buf.AppendByte(5)
 		buf.WriteLuxoInt(s.Ttl)
 	}
-	if codec.FieldMaskHas(mask, 6) {
-		buf.AppendByte(6)
-		buf.WriteLuxoBool(s.Proxied)
-	}
 	if codec.FieldMaskHas(mask, 7) {
 		buf.AppendByte(7)
 		if s.Priority != nil {
@@ -12020,8 +11315,6 @@ func (s *SaveRecordInput) readLuxoDepth(dec *codec.Decoder, depth int) {
 			s.Content = dec.ReadStringArena(_arena, &_arenaOff)
 		case 5:
 			s.Ttl = dec.ReadInt()
-		case 6:
-			s.Proxied = dec.ReadBool()
 		case 7:
 			s.Priority = dec.ReadIntPtr()
 		case 8:
@@ -12106,13 +11399,6 @@ func readColumnarSaveRecordInputDepth(data []byte, depth int) ([]SaveRecordInput
 					break
 				}
 				items[_row].Ttl = dec.ReadInt()
-			}
-		case 6:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].Proxied = dec.ReadBool()
 			}
 		case 7:
 			for _row := range items {
@@ -12232,12 +11518,6 @@ func writeColumnarSaveRecordInputDepth(buf *api.ResponseBuf, items []SaveRecordI
 		buf.AppendByte(5)
 		for _row := range items {
 			buf.WriteLuxoInt(items[_row].Ttl)
-		}
-	}
-	if codec.FieldMaskHas(mask, 6) {
-		buf.AppendByte(6)
-		for _row := range items {
-			buf.WriteLuxoBool(items[_row].Proxied)
 		}
 	}
 	if codec.FieldMaskHas(mask, 7) {
@@ -12371,15 +11651,6 @@ func (b BatchRecordsInput) writeLuxoDepth(buf *api.ResponseBuf, mask []byte, dep
 			buf.WriteLuxoNull()
 		}
 	}
-	if codec.FieldMaskHas(mask, 5) {
-		buf.AppendByte(5)
-		if b.Proxied != nil {
-			buf.WriteLuxoPresent()
-			buf.WriteLuxoBool(*b.Proxied)
-		} else {
-			buf.WriteLuxoNull()
-		}
-	}
 	buf.B = append(buf.B, 0x00)
 	return nil
 }
@@ -12410,8 +11681,6 @@ func (b *BatchRecordsInput) readLuxoDepth(dec *codec.Decoder, depth int) {
 			b.RecordIds = dec.ReadStringArray()
 		case 4:
 			b.Ttl = dec.ReadIntPtr()
-		case 5:
-			b.Proxied = dec.ReadBoolPtr()
 		default:
 			dec.SkipField()
 		}
@@ -12481,13 +11750,6 @@ func readColumnarBatchRecordsInputDepth(data []byte, depth int) ([]BatchRecordsI
 					break
 				}
 				items[_row].Ttl = dec.ReadIntPtr()
-			}
-		case 5:
-			for _row := range items {
-				if dec.Err() != nil {
-					break
-				}
-				items[_row].Proxied = dec.ReadBoolPtr()
 			}
 		default:
 			dec.SkipField()
@@ -12562,17 +11824,6 @@ func writeColumnarBatchRecordsInputDepth(buf *api.ResponseBuf, items []BatchReco
 			}
 			buf.WriteLuxoPresent()
 			buf.WriteLuxoInt(*items[_row].Ttl)
-		}
-	}
-	if codec.FieldMaskHas(mask, 5) {
-		buf.AppendByte(5)
-		for _row := range items {
-			if items[_row].Proxied == nil {
-				buf.WriteLuxoNull()
-				continue
-			}
-			buf.WriteLuxoPresent()
-			buf.WriteLuxoBool(*items[_row].Proxied)
 		}
 	}
 	if len(buf.B) == _columnStart {
