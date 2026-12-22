@@ -7,9 +7,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GOTOOLCHAIN: auto
@@ -59,9 +63,12 @@ jobs:
           pnpm build:web
 
   docker-verify:
-    name: Docker Build Check
+    name: Docker Build & Publish
     runs-on: ubuntu-latest
     needs: [test-go, test-web]
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -75,14 +82,62 @@ jobs:
           bash -n scripts/ci/publish-release.sh
           docker compose config -q
 
+      - name: Resolve Registry & Image Metadata
+        id: meta
+        env:
+          INPUT_CHANNEL: ci
+          CI_PUSH_BRANCH: ${{ vars.CI_PUSH_BRANCH || 'main' }}
+          CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || '' }}
+          IMAGE_NAME: ${{ vars.IMAGE_NAME || '' }}
+          DOCKER_PLATFORMS: ${{ vars.DOCKER_PLATFORMS || '' }}
+          DOCKER_CACHE_MODE: ${{ vars.DOCKER_CACHE_MODE || '' }}
+          DOCKER_PROVENANCE: ${{ vars.DOCKER_PROVENANCE || '' }}
+          DOCKER_SBOM: ${{ vars.DOCKER_SBOM || '' }}
+        run: bash scripts/ci/resolve-version.sh
+
+      - name: Setup QEMU
+        if: steps.meta.outputs.should_push == 'true' && steps.meta.outputs.needs_qemu == 'true'
+        uses: docker/setup-qemu-action@v3
+
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          buildkitd-config-inline: ${{ vars.DOCKER_BUILDKITD_CONFIG || '' }}
 
-      - name: Build All-in-One Image (no push)
+      - name: Check Container Registry Credentials
+        if: steps.meta.outputs.should_push == 'true' && steps.meta.outputs.platform == 'gitea'
+        env:
+          HAS_CUSTOM_CRED: ${{ secrets.REGISTRY_PASSWORD != '' || secrets.REGISTRY_TOKEN != '' || secrets.PACKAGE_TOKEN != '' }}
+        run: |
+          if [ "${HAS_CUSTOM_CRED}" != "true" ]; then
+            echo "::warning::Gitea built-in GITHUB_TOKEN usually lacks write:package permission for container registry pushes. If login/push fails with 401/unauthorized, configure a Gitea Personal Access Token (scope: write:package) as repository/organization secret REGISTRY_TOKEN (and optionally REGISTRY_USERNAME)."
+          fi
+
+      - name: Login to Container Registry
+        if: steps.meta.outputs.should_push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ steps.meta.outputs.registry }}
+          username: ${{ vars.REGISTRY_USERNAME || secrets.REGISTRY_USERNAME || github.actor || github.repository_owner }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.REGISTRY_TOKEN || secrets.PACKAGE_TOKEN || secrets.GITEA_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push All-in-One Image
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
+          push: ${{ steps.meta.outputs.should_push == 'true' }}
           load: false
+          platforms: ${{ steps.meta.outputs.platforms }}
+          tags: ${{ steps.meta.outputs.docker_tags }}
+          cache-from: ${{ steps.meta.outputs.cache_from }}
+          cache-to: ${{ steps.meta.outputs.cache_to }}
+          provenance: ${{ steps.meta.outputs.provenance }}
+          sbom: ${{ steps.meta.outputs.sbom }}
           build-args: |
-            VERSION=ci-${{ github.sha }}
+            VERSION=${{ steps.meta.outputs.version }}
+            NSD_VERSION=${{ vars.NSD_VERSION || '4.15.4' }}
+          labels: |
+            org.opencontainers.image.title=nsd-dns-panel
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

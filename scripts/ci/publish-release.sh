@@ -5,9 +5,10 @@ set -euo pipefail
 # for BOTH GitHub Actions (GitHub REST API) and self-hosted Gitea Actions (Gitea REST API).
 
 PLATFORM="${RELEASE_PLATFORM:-}"
-SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
+SERVER_URL="${GITHUB_SERVER_URL:-${GITEA_SERVER_URL:-https://github.com}}"
 SERVER_URL="${SERVER_URL%/}"
-REPO="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+REPO="${GITHUB_REPOSITORY:-${GITEA_REPOSITORY:-}}"
+: "${REPO:?GITHUB_REPOSITORY is required}"
 SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 CHANNEL="${CHANNEL:?CHANNEL is required}"
 VERSION="${VERSION:?VERSION is required}"

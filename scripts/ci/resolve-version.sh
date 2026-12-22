@@ -1,23 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Resolves release channel (release vs nightly), semantic version, container registry,
-# image tags, cache settings, and skip logic for BOTH GitHub Actions and Gitea Actions.
+# Resolves build/release channel (ci, release, or nightly), semantic version, container
+# registry, image tags, cache settings, attestation flags, and push/skip logic for BOTH
+# GitHub Actions (ghcr.io) and self-hosted Gitea Actions (instance container registry).
 
 EVENT_NAME="${GITHUB_EVENT_NAME:-workflow_dispatch}"
-REF_TYPE="${GITHUB_REF_TYPE:-branch}"
-REF_NAME="${GITHUB_REF_NAME:-main}"
+REF="${GITHUB_REF:-}"
+REF_TYPE="${GITHUB_REF_TYPE:-}"
+REF_NAME="${GITHUB_REF_NAME:-}"
+
+if [ -z "${REF_TYPE}" ] && [ -n "${REF}" ]; then
+	case "${REF}" in
+		refs/tags/*)  REF_TYPE="tag" ;;
+		refs/heads/*) REF_TYPE="branch" ;;
+		*)            REF_TYPE="branch" ;;
+	esac
+fi
+if [ -z "${REF_NAME}" ] && [ -n "${REF}" ]; then
+	case "${REF}" in
+		refs/tags/*)  REF_NAME="${REF#refs/tags/}" ;;
+		refs/heads/*) REF_NAME="${REF#refs/heads/}" ;;
+		*)            REF_NAME="${REF}" ;;
+	esac
+fi
+REF_TYPE="${REF_TYPE:-branch}"
+REF_NAME="${REF_NAME:-main}"
+
 SHA="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo '0000000')}"
 SHORT_SHA="${SHA:0:7}"
-SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
+SERVER_URL="${GITHUB_SERVER_URL:-${GITEA_SERVER_URL:-https://github.com}}"
 SERVER_URL="${SERVER_URL%/}"
-REPO="${GITHUB_REPOSITORY:-zmide/nsd-dns-panel}"
+REPO="${GITHUB_REPOSITORY:-${GITEA_REPOSITORY:-zmide/nsd-dns-panel}}"
 REPO_LOWER="$(printf '%s' "${REPO}" | tr '[:upper:]' '[:lower:]')"
-ACTOR="${GITHUB_ACTOR:-ci}"
+OWNER_FALLBACK="${GITHUB_REPOSITORY_OWNER:-${REPO_LOWER%%/*}}"
+ACTOR="${GITHUB_ACTOR:-${OWNER_FALLBACK}}"
 
 INPUT_CHANNEL="${INPUT_CHANNEL:-}"
 INPUT_VERSION="${INPUT_VERSION:-}"
 INPUT_FORCE="${INPUT_FORCE:-false}"
+CI_PUSH_BRANCH="${CI_PUSH_BRANCH:-main}"
 
 SERVER_HOST="$(printf '%s' "${SERVER_URL}" | sed -E 's#^https?://##; s#/.*$##')"
 SERVER_HOST_LOWER="$(printf '%s' "${SERVER_HOST}" | tr '[:upper:]' '[:lower:]')"
@@ -42,10 +64,12 @@ else
 fi
 
 CACHE_MODE="${DOCKER_CACHE_MODE:-${DEFAULT_CACHE_MODE}}"
-PLATFORMS="${DOCKER_PLATFORMS:-linux/amd64,linux/arm64}"
+TARGET_PLATFORMS="${DOCKER_PLATFORMS:-linux/amd64,linux/arm64}"
+PROVENANCE="${DOCKER_PROVENANCE:-false}"
+SBOM="${DOCKER_SBOM:-false}"
 DATE_STAMP="$(date -u +%Y%m%d)"
 
-# Determine release channel
+# Determine channel
 if [ -n "${INPUT_CHANNEL}" ]; then
 	CHANNEL="${INPUT_CHANNEL}"
 elif [ "${EVENT_NAME}" = "schedule" ]; then
@@ -57,13 +81,31 @@ else
 fi
 
 SHOULD_RUN="true"
+SHOULD_PUSH="true"
 IS_PRERELEASE="false"
 RELEASE_TAG=""
 VERSION=""
 RELEASE_NAME=""
 DOCKER_TAGS=""
+PLATFORMS="${TARGET_PLATFORMS}"
 
 case "${CHANNEL}" in
+	ci)
+		if { [ "${EVENT_NAME}" = "push" ] || [ "${EVENT_NAME}" = "workflow_dispatch" ]; } && \
+			[ "${REF_TYPE}" = "branch" ] && [ "${REF_NAME}" = "${CI_PUSH_BRANCH}" ]; then
+			SHOULD_PUSH="true"
+			VERSION="${CI_PUSH_BRANCH}-${SHORT_SHA}"
+			DOCKER_TAGS="$(printf '%s\n' \
+				"${IMAGE_REF}:${CI_PUSH_BRANCH}" \
+				"${IMAGE_REF}:sha-${SHORT_SHA}")"
+		else
+			SHOULD_PUSH="false"
+			VERSION="ci-${SHORT_SHA}"
+			PLATFORMS=""
+			DOCKER_TAGS=""
+		fi
+		;;
+
 	release)
 		RAW_TAG="${INPUT_VERSION:-${REF_NAME}}"
 		if [ -z "${RAW_TAG}" ] || [ "${RAW_TAG}" = "main" ]; then
@@ -102,6 +144,7 @@ case "${CHANNEL}" in
 			EXISTING_NIGHTLY_SHA="$(git rev-parse -q --verify refs/tags/nightly^{commit} 2>/dev/null || true)"
 			if [ -n "${EXISTING_NIGHTLY_SHA}" ] && [ "${EXISTING_NIGHTLY_SHA}" = "${SHA}" ]; then
 				SHOULD_RUN="false"
+				SHOULD_PUSH="false"
 			fi
 		fi
 
@@ -112,21 +155,41 @@ case "${CHANNEL}" in
 		;;
 
 	*)
-		echo "ERROR: unsupported channel '${CHANNEL}' (expected 'release' or 'nightly')" >&2
+		echo "ERROR: unsupported channel '${CHANNEL}' (expected 'ci', 'release', or 'nightly')" >&2
 		exit 1
 		;;
 esac
+
+# Determine whether QEMU binfmt emulation is needed for the requested Docker platforms.
+HOST_ARCH="$(uname -m)"
+case "${HOST_ARCH}" in
+	x86_64|amd64)  NATIVE_PLATFORM="linux/amd64" ;;
+	aarch64|arm64) NATIVE_PLATFORM="linux/arm64" ;;
+	*)             NATIVE_PLATFORM="" ;;
+esac
+
+if [ "${SHOULD_PUSH}" != "true" ] || [ -z "${PLATFORMS}" ]; then
+	NEEDS_QEMU="false"
+elif [ -n "${NATIVE_PLATFORM}" ] && [ "${PLATFORMS}" = "${NATIVE_PLATFORM}" ]; then
+	NEEDS_QEMU="false"
+else
+	NEEDS_QEMU="true"
+fi
 
 CACHE_FROM=""
 CACHE_TO=""
 case "${CACHE_MODE}" in
 	gha)
 		CACHE_FROM="type=gha"
-		CACHE_TO="type=gha,mode=max"
+		if [ "${SHOULD_PUSH}" = "true" ]; then
+			CACHE_TO="type=gha,mode=max"
+		fi
 		;;
 	registry)
-		CACHE_FROM="type=registry,ref=${IMAGE_REF}:buildcache"
-		CACHE_TO="type=registry,ref=${IMAGE_REF}:buildcache,mode=max"
+		if [ "${SHOULD_PUSH}" = "true" ]; then
+			CACHE_FROM="type=registry,ref=${IMAGE_REF}:buildcache"
+			CACHE_TO="type=registry,ref=${IMAGE_REF}:buildcache,mode=max"
+		fi
 		;;
 	none|"")
 		CACHE_FROM=""
@@ -159,6 +222,7 @@ emit() {
 emit "platform" "${PLATFORM}"
 emit "channel" "${CHANNEL}"
 emit "should_run" "${SHOULD_RUN}"
+emit "should_push" "${SHOULD_PUSH}"
 emit "version" "${VERSION}"
 emit "release_tag" "${RELEASE_TAG}"
 emit "release_name" "${RELEASE_NAME}"
@@ -169,6 +233,19 @@ emit "registry" "${REGISTRY}"
 emit "image_ref" "${IMAGE_REF}"
 emit "default_actor" "${ACTOR}"
 emit "platforms" "${PLATFORMS}"
+emit "needs_qemu" "${NEEDS_QEMU}"
+emit "provenance" "${PROVENANCE}"
+emit "sbom" "${SBOM}"
 emit "cache_from" "${CACHE_FROM}"
 emit "cache_to" "${CACHE_TO}"
 emit "docker_tags" "${DOCKER_TAGS}"
+
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+	echo "[resolve-version] platform=${PLATFORM} channel=${CHANNEL} should_run=${SHOULD_RUN} should_push=${SHOULD_PUSH} version=${VERSION} registry=${REGISTRY} image=${IMAGE_REF} platforms=${PLATFORMS:-native} needs_qemu=${NEEDS_QEMU} provenance=${PROVENANCE} sbom=${SBOM}"
+	if [ -n "${DOCKER_TAGS}" ]; then
+		echo "[resolve-version] docker_tags:"
+		while IFS= read -r tag; do
+			[ -n "${tag}" ] && echo "  - ${tag}"
+		done <<< "${DOCKER_TAGS}"
+	fi
+fi
